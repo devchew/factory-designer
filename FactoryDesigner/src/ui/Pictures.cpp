@@ -22,10 +22,9 @@ static const uint8_t *const ICONS[] = {
     SPR_CONVEYOR,  // ENTITY_CONVEYOR
     SPR_DRILL,     // ENTITY_DRILL
     SPR_SMELTER,   // ENTITY_SMELTER
-    nullptr,       // ENTITY_RAMP: never in the hotbar or the shop
+    nullptr,       // ENTITY_RAMP: never in the hotbar
     SPR_CRUSHER,   // ENTITY_CRUSHER
     SPR_SPLITTER,  // ENTITY_SPLITTER
-    SPR_DYNAMITE,  // ICON_DYNAMITE
     SPR_DEMOLISH,  // ICON_DEMOLISH
 };
 static_assert(sizeof(ICONS) / sizeof(ICONS[0]) == ICON_COUNT, "an icon for every machine");

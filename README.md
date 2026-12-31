@@ -1,49 +1,38 @@
 # Factory Designer
 
 A game for the [CHGame](https://github.com/bateske/CHGame) handheld (CH32X035 RISC-V, 128x128 LCD).
-It grows out of a Diamond Mine clone and is being turned into a game of factory challenges: see [PLAN.md](PLAN.md).
-Until then it plays as described below.
+It grew out of a Diamond Mine clone and is being turned into a game of factory challenges: see [PLAN.md](PLAN.md).
+For now it is a sandbox: one map, every machine free, no goal.
 
 ## How to play
 
-You bought a narrow but very long plot; you can only afford its first metres, and the diamonds lie at its far end.
 Drills mine the ore under them (coal, iron, copper, silver, diamonds), belts carry it to a ramp of the loading bay at
-the top, and the bay sells everything it gets. Contracts pay a bonus; a smelter turns ore into bars worth more, and
-silver must go through a crusher first (each machine tells what an ore is for when the first drill goes on it); a
-splitter shares one belt out to its left and right. The shop sells machines, faster belts and the next rows of
-land; the mine keeps working while it is open. Selling the first diamond wins.
-Rocks block the land under them until late in the game, when the shop sells dynamite: pick it in the hotbar and
-press A on a rock to blow it up.
+the top, and the bay takes everything it gets. A smelter turns ore into bars, silver must go through a crusher first, and a
+splitter shares one belt out to its left and right. Nothing can be built on rocks. The map scrolls both ways, up to
+the fence around it.
 
-The game starts on a title screen, with a small mine at work behind it. START goes on with the saved game
-(*Continue*), or starts a new one if there is none (*Start game*). SELECT lists the levels on the SD card; they cannot
-be played yet.
+The game starts on a title screen, with a small factory at work behind it. START begins, SELECT lists the levels on the
+SD card; they cannot be played yet. **Nothing is saved for now**, neither the factory nor the settings.
 
-| Button | In the game | In the shop / the menu / a message |
+| Button | In the game | In the menu / a message |
 |---|---|---|
-| D-pad | move the cursor (it stops at the edges; held, it moves on by itself, faster and faster) | pick a row / an option |
-| B | build the selected machine (or remove, on the REM slot) | buy / pick in the menu |
+| D-pad | move the cursor (it stops at the edges; held, it moves on by itself, faster and faster) | pick an option |
+| B | build the selected machine (or remove, on the REM slot) | pick |
 | hold B + D-pad | lay a line of belts, each pointing the way you go (on REM: remove along the way) | |
-| A | rotate the machine under the cursor | close the shop / close the menu / next |
+| A | rotate the machine under the cursor | close / next |
 | SELECT | next machine in the hotbar | |
-| START | open the shop (after the first money) | close the shop / the menu |
-| hold START (0.5 s) | open the menu: *Save game*, *Alt mode*, *Swap A/B*, *Sound*, *Music*, *New game* | |
+| START | open the menu: *Resume*, *Clear factory* (B twice), *Alt mode*, *Swap A/B*, *Sound*, *Music* | close the menu |
 
-The game saves itself in flash (`save::` of CHGame, magic `FACT`): when the shop closes, and once a minute while
-something changes. It keeps the progress and the machines with their directions; items on belts start empty.
-There is no limit on machines but the plot itself: every cell without a rock can have one.
-*Save game* in the menu saves at once; *New game* (B twice) starts over.
+*Swap A/B* turns A and B round everywhere: A builds and picks, B rotates and closes.
 
-*Swap A/B* (in the menu, kept in the save) turns A and B round everywhere: A builds and buys, B rotates and closes.
+*Sound* turns all sound on or off; *Music* only the tune in the background.
 
-*Sound* (in the menu, kept in the save) turns all sound on or off; *Music* only the tune in the background.
-
-*Alt mode* (in the menu, kept in the save) shows what the machines are doing: a green bar along the bottom of a
+*Alt mode* shows what the machines are doing: a green bar along the bottom of a
 drill, smelter or crusher for the item in the works, and a red dot in the corner of one whose output is stuck
 (a drill, smelter, crusher or splitter with nowhere to put its item).
 
-The game code is in `FactoryDesigner/src/`: `level/` (the levels on the SD card), `game/` (money, stock, contracts, story, items, sounds), `map/`, `entities/`
-(drill, conveyor, splitter, ramp; smelter and crusher share `EntityProcessor`), `gfx/` (packed sprites) and `ui/` (title screen, cursor and hotbar, messages, shop, menu).
+The game code is in `FactoryDesigner/src/`: `level/` (the levels on the SD card, the built-in map), `game/` (building, items, sounds), `map/` (the map, its view and the fence), `entities/`
+(drill, conveyor, splitter, ramp; smelter and crusher share `EntityProcessor`), `gfx/` (packed sprites) and `ui/` (title screen, cursor and hotbar, messages, menu, list of levels).
 
 ## Prerequisites
 
@@ -74,6 +63,14 @@ bash scripts/test.sh           # tests on the PC: the level files, the SD card r
 ```
 
 The Rev1 build also makes `build/FactoryDesigner.chgame`: the program together with the levels for its SD card.
+
+`FactoryDesigner/src/level/Builtin.h` also holds three maps for trying out the scrolling: the smallest (1), a wide (2) and a
+tall one (3). To build with one of them:
+
+```bash
+arduino-cli compile --fqbn CHGame:ch32v:rev1:usb=uploadonly --build-property "compiler.cpp.extra_flags=-DBUILTIN_MAP=2" \
+  --output-dir build/map2 FactoryDesigner
+```
 
 The scripts build with *USB: Upload only* (no `Serial`, which the game does not use: about 0.6 KB of flash less).
 In the Arduino IDE it is a setting in the *Tools* menu.
@@ -179,13 +176,11 @@ in other files: each `.cpp` that does gets its own copy of the bitmaps.
 A machine that turns one or two kinds of item into another one needs no code of its own, only entries in tables:
 
 1. `Entity.h`: `ENTITY_*` (add it at the end) and `ENTITY_TYPE_COUNT`; `Entity.cpp`: `BEHAVIORS`, `entityName`.
-2. `Items.h` / `Items.cpp`: new items, their sprite, name and price.
+2. `Items.h` / `Items.cpp`: new items, their sprite and name.
 3. `EntityProcessor.cpp`: `RECIPES`, `processTime`, its pack and `SpriteSheet`, and its `EntityBehavior`:
    `PROCESSOR_IO_ONE` for one item, in at the back; `PROCESSOR_IO_TWO` for two, in at the back and both sides.
    A machine with two kinds takes one of each and starts when it has both.
-4. `Pictures.cpp`: its icon; `Shop.cpp`: `SHOP_ENTITIES`; `Ui.cpp`: `HOTBAR` (its 5 machine slots are all taken);
-   `Game.cpp`: `entityUnlocked`, `entityPrice`.
-5. `SaveGame.cpp`: bump `SAVE_VERSION` (saves of the version before are not read).
+4. `Pictures.cpp`: its icon; `Ui.cpp`: `HOTBAR` (room for one more machine).
 
 It costs about 1 KB of flash with its sprites, and a few bytes of RAM: `Entity` is the same 8 bytes for every type.
 

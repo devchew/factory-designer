@@ -1,18 +1,17 @@
 #include "Menu.h"
-#include "Dialog.h"
 #include "Pictures.h"
 #include "../../config.h"
 #include "../game/Game.h"
-#include "../game/SaveGame.h"
 #include "../game/Sounds.h"
 
-#define MENU_SAVE 0
-#define MENU_ALT 1
-#define MENU_SWAP 2
-#define MENU_SOUND 3
-#define MENU_MUSIC 4
-#define MENU_NEW_GAME 5
+#define MENU_RESUME 0
+#define MENU_CLEAR 1
+#define MENU_ALT 2
+#define MENU_SWAP 3
+#define MENU_SOUND 4
+#define MENU_MUSIC 5
 #define MENU_ROWS 6
+static const char *const NAMES[MENU_ROWS] = {"Resume", "Clear factory", "Alt mode", "Swap A/B", "Sound", "Music"};
 
 #define MENU_X 14
 #define MENU_W 100
@@ -22,7 +21,7 @@
 
 static bool open = false;
 static uint8_t row = 0;
-static bool confirmNewGame = false; // A pressed once on "New game": the next A starts over
+static bool confirmClear = false; // BTN_DO pressed once on "Clear factory": the next one does it
 
 bool menuOpen() {
     return open;
@@ -32,7 +31,7 @@ void openMenu() {
     open = true;
     sfx(Sfx::Open);
     row = 0;
-    confirmNewGame = false;
+    confirmClear = false;
 }
 
 void updateMenu() {
@@ -42,7 +41,7 @@ void updateMenu() {
         return;
     }
     if (chgame.justPressed(UP_BUTTON | DOWN_BUTTON)) {
-        confirmNewGame = false;
+        confirmClear = false;
         sfx(Sfx::Cursor);
     }
     if (chgame.justPressed(UP_BUTTON) && row > 0) {
@@ -54,25 +53,21 @@ void updateMenu() {
     if (!chgame.justPressed(BTN_DO)) {
         return;
     }
-    if (row == MENU_SAVE) {
-        saveGameNow();
+    if (row == MENU_RESUME) {
         open = false;
-        dialogToast("Game saved");
     } else if (row == MENU_ALT || row == MENU_SWAP) {
         bool &on = row == MENU_ALT ? altMode : swapAB;
         on = !on;
-        gameDirty = true; // kept with the game
     } else if (row == MENU_SOUND) {
         setSoundOn(!soundOn());
-        gameDirty = true;
     } else if (row == MENU_MUSIC) {
         setMusicOn(!musicOn());
-        gameDirty = true;
-    } else if (confirmNewGame) {
+    } else if (confirmClear) {
         open = false;
-        newGame();
+        gameClear();
+        return;
     } else {
-        confirmNewGame = true;
+        confirmClear = true;
     }
     sfx(Sfx::Pick); // last: heard when the sound has just come on
 }
@@ -94,14 +89,10 @@ void drawMenu() {
         if (selected) {
             gfx_roundRect(MENU_X + 3, y, MENU_W - 6, MENU_ROW_H - 2, 2, C_GOLD);
         }
-        const char *name = r == MENU_SAVE ? "Save game" : r == MENU_ALT               ? "Alt mode"
-                                                      : r == MENU_SWAP                ? "Swap A/B"
-                                                      : r == MENU_SOUND               ? "Sound"
-                                                      : r == MENU_MUSIC               ? "Music"
-                                                      : !(selected && confirmNewGame) ? "New game"
-                                                      : swapAB                        ? "Sure? A again"
-                                                                                      : "Sure? B again";
-        bigText(MENU_X + 7, y + 2, name, r == MENU_NEW_GAME && confirmNewGame ? C_RED : C_WHITE);
+        const bool sure = selected && confirmClear;
+        bigText(MENU_X + 7, y + 2, !sure ? NAMES[r] : swapAB ? "Sure? A again"
+                                                             : "Sure? B again",
+                sure ? C_RED : C_WHITE);
         if (r == MENU_ALT || r == MENU_SWAP || r == MENU_SOUND || r == MENU_MUSIC) {
             bool on = r == MENU_ALT ? altMode : r == MENU_SWAP  ? swapAB
                                       : r == MENU_SOUND ? soundOn()

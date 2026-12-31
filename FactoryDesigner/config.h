@@ -4,10 +4,10 @@
 #include "src/sprites/sprites.h"
 
 // The buttons by what they do. By default B builds, buys and picks; A rotates, closes and goes on.
-// The menu's Swap A/B turns them round (swapAB, kept in the save). Their pictures follow (drawButton, ui/Pictures.h).
+// The menu's Swap A/B turns them round (swapAB). Their pictures follow (drawButton, ui/Pictures.h).
 extern bool swapAB;
 #define BTN_DO (swapAB ? A_BUTTON : B_BUTTON)   // build, buy, pick in the menu
-#define BTN_TURN (swapAB ? B_BUTTON : A_BUTTON) // rotate, close the shop / menu, next message
+#define BTN_TURN (swapAB ? B_BUTTON : A_BUTTON) // rotate, close the menu, next message
 
 // Palette indices of sprites/factory-designer.hex (the CHGame colour names, WHITE, GOLD ..., are for another palette).
 #define C_BLACK 0
@@ -26,10 +26,8 @@ extern bool swapAB;
 #define C_BLUE 13
 #define C_DARK_BLUE 14
 
-// Map size in cells. GRID_SIZE is also the size of one cell in pixels.
-#define GRID_SIZE 16
-#define MAP_MAX_HEIGHT 24
-#define MAP_TILES_WIDTH 8
-#define MAP_TILES_HEIGHT_MAX_VISIBLE 7
-// Rows not hidden by the hotbar: the view scrolls so the cursor stays in these.
-#define MAP_ROWS_ON_SCREEN 6
+#define GRID_SIZE 16      // one cell of the map in pixels
+#define MAP_MAX_CELLS 240 // of the largest map: its width times its height, the loading bay's rows included
+#define SCREEN_W 128
+#define SCREEN_H 128
+#define MAP_VIEW_H 98 // the part of the screen the map is on, from the top: the hotbar starts below it

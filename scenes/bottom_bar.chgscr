@@ -276,16 +276,6 @@
     },
     {
       "type": "sprite",
-      "sprite": "SPR_DYNAMITE",
-      "frame": 0,
-      "frameParam": "",
-      "transparent": true,
-      "x": 96,
-      "y": 101,
-      "id": "emy7g3p1g1"
-    },
-    {
-      "type": "sprite",
       "sprite": "SPR_CRUSHER_D",
       "frame": 2,
       "frameParam": "",

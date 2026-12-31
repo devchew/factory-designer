@@ -5,12 +5,7 @@
 #include "../sprites/loading_bay.h"
 #undef const
 
-// Size of the loading bay in cells.
-#define LOADING_BAY_W (SPR_LOADING_BAY_W / GRID_SIZE)
-#define LOADING_BAY_H (SPR_LOADING_BAY_H / GRID_SIZE)
-static_assert(LOADING_BAY_Y + LOADING_BAY_H == LOADING_BAY_ROWS, "LOADING_BAY_ROWS follows the sprite");
-
-// The ground, by MAP_*. The loading bay is one picture, see drawLoadingBay.
+// The ground, by MAP_*. The loading bay is one picture, see drawMap.
 static constexpr const uint8_t *TILE_ART[MAP_TILE_COUNT] = {
     SPR_EMPTY,           // MAP_EMPTY
     SPR_STONE,           // MAP_STONE
@@ -27,50 +22,29 @@ PACK_TILES(TILE_PACK, TILE_ART);
 // The loading bay cut into tiles, left to right, top to bottom.
 #define BAY_ROW_BYTES (SPR_LOADING_BAY_W / 2)
 #define BAY_TILE(x, y) (SPR_LOADING_BAY + (y) * GRID_SIZE * BAY_ROW_BYTES + (x) * TILE_ROW_BYTES)
-#define BAY_TILES(y) BAY_TILE(0, y), BAY_TILE(1, y), BAY_TILE(2, y), BAY_TILE(3, y), BAY_TILE(4, y), BAY_TILE(5, y), BAY_TILE(6, y), BAY_TILE(7, y)
+#define BAY_TILES(y) BAY_TILE(0, y), BAY_TILE(1, y), BAY_TILE(2, y), BAY_TILE(3, y), BAY_TILE(4, y), BAY_TILE(5, y)
 static constexpr const uint8_t *BAY_ART[] = {BAY_TILES(0), BAY_TILES(1)};
-static_assert(LOADING_BAY_W == 8 && LOADING_BAY_H == 2, "every tile of the loading bay is in its pack");
+static_assert(SPR_LOADING_BAY_W == LOADING_BAY_W * GRID_SIZE && SPR_LOADING_BAY_H == LOADING_BAY_H * GRID_SIZE &&
+                  ART_COUNT(BAY_ART) == LOADING_BAY_W * LOADING_BAY_H,
+              "every tile of the loading bay is in its pack");
 PACK_TILES_STRIDE(BAY_PACK, BAY_ART, BAY_ROW_BYTES);
 
-// The plot, top to bottom, one row of MAP_TILES_WIDTH a line. The loading bay's rows are left
-// empty here: initMap puts it in. Poorer ore near the top, the diamonds at the far end.
-//   . earth   s stone   c coal   i iron ore   p copper ore   v silver ore   d diamonds
-static const char PLOT[MAP_MAX_HEIGHT][MAP_TILES_WIDTH + 1] = {
-    "........", //  0 loading bay
-    "........", //  1 loading bay (docks)
-    "........", //  2
-    ".c....c.", //  3
-    "......s.", //  4
-    "..c..i..", //  5   end of the starting plot (MAP_START_HEIGHT)
-    ".s....c.", //  6
-    ".i.....p", //  7   first copper
-    "....i...", //  8
-    ".p....s.", //  9
-    "..s.p...", // 10
-    ".i....i.", // 11
-    "....s...", // 12
-    ".p..i..s", // 13
-    "..c...p.", // 14
-    "s....i..", // 15
-    ".p.s....", // 16
-    "...i..v.", // 17   first silver
-    ".s....s.", // 18
-    "..v.i...", // 19
-    ".v....s.", // 20
-    "...s..v.", // 21
-    ".d....s.", // 22
-    "...d..d.", // 23
-};
+static uint8_t tiles[MAP_MAX_CELLS]; // MAP_*, by mapCell
+uint8_t mapWidth = 0, mapHeight = 0;
+uint8_t mapBayX = 0;
 
-uint8_t base_map[MAP_TILES_WIDTH][MAP_MAX_HEIGHT];
-uint8_t currentMapHeight = MAP_START_HEIGHT;
-uint8_t mapOffset = 0;
-int16_t mapScrollY = 0;
+int16_t mapScrollX = 0, mapScrollY = 0;
+uint8_t mapViewHeight = MAP_VIEW_H;
+static int8_t cornerX = 0, cornerY = 0; // the cell in the top left corner once scrolling ends
 
-// Each frame the view covers 1/SCROLL_EASE of the way left (at least 1 px): fast at first, then easing in.
+// Whole cells on screen in the game: the view scrolls so the cursor stays in these.
+#define VIEW_COLS (SCREEN_W / GRID_SIZE)
+#define VIEW_ROWS (MAP_VIEW_H / GRID_SIZE)
+
+// Each frame the view covers 1/SCROLL_EASE of the way left: fast at first, then easing in.
 #define SCROLL_EASE 4
 
-static uint8_t plotTile(char c) {
+static uint8_t tileFromChar(char c) {
     switch (c) {
     case 's':
         return MAP_STONE;
@@ -84,126 +58,130 @@ static uint8_t plotTile(char c) {
         return MAP_DIAMOND;
     case 'v':
         return MAP_SILVER;
+    case 'B':
+        return MAP_BAY;
+    case 'R':
+        return MAP_BAY_DOCK;
     default:
         return MAP_EMPTY;
     }
 }
 
-void initMap() {
-    currentMapHeight = MAP_START_HEIGHT;
-    mapOffset = 0;
-    mapScrollY = 0;
-    for (int i = 0; i < MAP_TILES_WIDTH; i++) {
-        for (int j = 0; j < MAP_MAX_HEIGHT; j++) {
-            base_map[i][j] = plotTile(PLOT[j][i]);
-        }
+void loadMap(const char *cells, uint8_t width, uint8_t height) {
+    mapWidth = width;
+    mapHeight = height;
+    mapBayX = 0;
+    for (int i = 0; i < width * height; i++) {
+        tiles[i] = tileFromChar(cells[i]);
     }
-
-    for (int i = 0; i < LOADING_BAY_W; i++) {
-        for (int j = 0; j < LOADING_BAY_H; j++) {
-            bool dock = j == LOADING_BAY_H - 1 && i >= LOADING_BAY_DOCK_FIRST && i < LOADING_BAY_DOCK_FIRST + LOADING_BAY_DOCK_COUNT;
-            base_map[LOADING_BAY_X + i][LOADING_BAY_Y + j] = dock ? MAP_BAY_DOCK : MAP_BAY;
-        }
+    while (mapBayX + LOADING_BAY_W < width && tiles[mapBayX] != MAP_BAY) {
+        mapBayX++;
     }
 }
 
-static void drawLoadingBay() {
-    for (int j = 0; j < LOADING_BAY_H; j++) {
-        if (!isRowVisible(LOADING_BAY_Y + j)) {
-            continue;
-        }
-        for (int i = 0; i < LOADING_BAY_W; i++) {
-            drawTile(BAY_PACK, j * LOADING_BAY_W + i, (LOADING_BAY_X + i) * GRID_SIZE, mapScreenY(LOADING_BAY_Y + j), FLIP_NONE, -1);
-        }
+// Rounded down, also left of and above the map.
+static int cellAt(int pixel) {
+    return pixel >= 0 ? pixel / GRID_SIZE : -((GRID_SIZE - 1 - pixel) / GRID_SIZE);
+}
+
+MapView mapView() {
+    return {(int8_t)cellAt(mapScrollX), (int8_t)cellAt(mapScrollY),
+            (int8_t)cellAt(mapScrollX + SCREEN_W - 1), (int8_t)cellAt(mapScrollY + mapViewHeight - 1)};
+}
+
+// One axis of scrollToCell: the first cell on screen, so that cell `at` is among the `visible` ones.
+static int8_t scrollAxis(int first, int at, int visible, int size) {
+    if (at < first + SCROLL_MARGIN) {
+        first = at - SCROLL_MARGIN;
+    } else if (at >= first + visible - SCROLL_MARGIN) {
+        first = at - visible + SCROLL_MARGIN + 1;
     }
+    // Never more than one cell past the map.
+    const int last = size + 1 - visible;
+    first = first > last ? last : first;
+    return first < -1 ? -1 : first;
+}
+
+void scrollToCell(int x, int y) {
+    cornerX = scrollAxis(cornerX, x, VIEW_COLS, mapWidth);
+    cornerY = scrollAxis(cornerY, y, VIEW_ROWS, mapHeight);
+}
+
+void scrollNow() {
+    mapScrollX = cornerX * GRID_SIZE;
+    mapScrollY = cornerY * GRID_SIZE;
+}
+
+void scrollToCorner(int x, int y) {
+    cornerX = x;
+    cornerY = y;
+    scrollNow();
+}
+
+// The next step of a scroll with `diff` pixels to go, in whole `unit`s.
+static int scrollStep(int diff, int unit) {
+    const int step = diff / SCROLL_EASE / unit * unit;
+    return step || !diff ? step : diff > 0 ? unit
+                                           : -unit;
 }
 
 void updateMap() {
-    int target = mapOffset * GRID_SIZE;
-    int diff = target - mapScrollY;
-    if (diff == 0) {
-        return;
-    }
-    int step = diff / SCROLL_EASE;
-    if (step == 0) {
-        step = diff > 0 ? 1 : -1;
-    }
-    mapScrollY += step;
+    mapScrollX += scrollStep(cornerX * GRID_SIZE - mapScrollX, 2); // even: gfx_blit is much slower at an odd x
+    mapScrollY += scrollStep(cornerY * GRID_SIZE - mapScrollY, 1);
 }
 
-void drawLockedLand(int y, int h, bool fence) {
-    gfx_dither(0, y, MAP_TILES_WIDTH * GRID_SIZE, h, C_SLATE, 0);
-    if (fence) {
-        for (int x = 0; x < MAP_TILES_WIDTH * GRID_SIZE; x += 4) {
-            gfx_hline(x, y, 2, C_GOLD);
-        }
-    }
+void clipToMap() {
+    gfx_setClip(0, 0, SCREEN_W, mapViewHeight);
 }
 
-// Land not bought yet: plain earth (its ore stays hidden), darkened, with a fence on its top edge.
-static void drawLockedRow(int j) {
-    int y = mapScreenY(j);
-    for (int i = 0; i < MAP_TILES_WIDTH; i++) {
-        drawTile(TILE_PACK, MAP_EMPTY, i * GRID_SIZE, y, FLIP_NONE, -1);
-    }
-    drawLockedLand(y, GRID_SIZE, j == currentMapHeight);
-    if (j == currentMapHeight) {
-        const char *sign = "LAND FOR SALE";
-        int w = gfx_textWidth(sign);
-        int sx = (MAP_TILES_WIDTH * GRID_SIZE - w) / 2;
-        gfx_fillRect(sx - 2, y + 4, w + 4, 9, C_DARK_EARTH);
-        gfx_text(sx, y + 10, sign, C_GOLD);
+void clipToMap(int x, int y, int w, int h) {
+    gfx_setClip(x, y, w, y + h > mapViewHeight ? mapViewHeight - y : h);
+}
+
+void drawWasteland(int x, int y, int w, int h) {
+    gfx_dither(x, y, w, h, C_SLATE, 0);
+}
+
+void drawFenceAcross(int x, int y, int w) {
+    for (int i = 0; i < w; i += 4) {
+        gfx_hline(x + i, y, 2, C_GOLD);
     }
 }
 
-void drawMap(uint8_t rows) {
-    // Only the rows on screen; while scrolling the top and bottom ones are cut, so clip to the map area.
-    gfx_setClip(0, 0, MAP_TILES_WIDTH * GRID_SIZE, rows * GRID_SIZE);
-    int firstRow = mapScrollY / GRID_SIZE;
-    int lastRow = (mapScrollY + rows * GRID_SIZE - 1) / GRID_SIZE;
-    if (lastRow >= MAP_MAX_HEIGHT) {
-        lastRow = MAP_MAX_HEIGHT - 1;
+// Just outside the map, so it covers nothing of it.
+static void drawFence() {
+    const int x0 = mapScreenX(0) - 1, x1 = mapScreenX(mapWidth), y0 = mapScreenY(0) - 1, y1 = mapScreenY(mapHeight);
+    drawFenceAcross(x0, y0, x1 - x0 + 1);
+    drawFenceAcross(x0, y1, x1 - x0 + 1);
+    for (int y = y0; y <= y1; y += 4) {
+        gfx_vline(x0, y, 2, C_GOLD);
+        gfx_vline(x1, y, 2, C_GOLD);
     }
-    for (int j = firstRow; j <= lastRow; j++) {
-        if (!isRowOwned(j)) {
-            drawLockedRow(j);
-            continue;
-        }
-        for (int i = 0; i < MAP_TILES_WIDTH; i++) {
-            const uint8_t tile = base_map[i][j];
-            if (tile != MAP_BAY && tile != MAP_BAY_DOCK) {
-                drawTile(TILE_PACK, tile, i * GRID_SIZE, mapScreenY(j), FLIP_NONE, -1);
+}
+
+void drawMap() {
+    clipToMap();
+    const MapView v = mapView();
+    for (int j = v.y0; j <= v.y1; j++) {
+        for (int i = v.x0; i <= v.x1; i++) {
+            const int x = mapScreenX(i), y = mapScreenY(j);
+            const uint8_t tile = getTileAt(i, j);
+            if (tile == MAP_BAY || tile == MAP_BAY_DOCK) {
+                drawTile(BAY_PACK, j * LOADING_BAY_W + i - mapBayX, x, y, FLIP_NONE, -1);
+                continue;
+            }
+            drawTile(TILE_PACK, tile, x, y, FLIP_NONE, -1);
+            if (!mapHas(i, j)) {
+                drawWasteland(x, y, GRID_SIZE, GRID_SIZE);
             }
         }
     }
-    drawLoadingBay();
+    drawFence();
     gfx_resetClip();
 }
 
-void scrollToRow(uint8_t y) {
-    int offset = mapOffset;
-    if (y < offset + SCROLL_MARGIN) {
-        offset = y - SCROLL_MARGIN;
-    } else if (y >= offset + MAP_ROWS_ON_SCREEN - SCROLL_MARGIN) {
-        offset = y - MAP_ROWS_ON_SCREEN + SCROLL_MARGIN + 1;
-    }
-    // Never past the top, nor more than one row (the land for sale) past the plot: at its edges the margin disappears.
-    int bottom = currentMapHeight < MAP_MAX_HEIGHT ? currentMapHeight + 1 : MAP_MAX_HEIGHT;
-    int maxOffset = bottom - MAP_ROWS_ON_SCREEN;
-    if (offset > maxOffset) {
-        offset = maxOffset;
-    }
-    if (offset < 0) {
-        offset = 0;
-    }
-    mapOffset = offset;
-}
-
 uint8_t getTileAt(int x, int y) {
-    if (x >= 0 && x < MAP_TILES_WIDTH && y >= 0 && y < MAP_MAX_HEIGHT) {
-        return base_map[x][y];
-    }
-    return MAP_EMPTY;
+    return mapHas(x, y) ? tiles[mapCell(x, y)] : MAP_EMPTY;
 }
 
 const char *mapTileName(uint8_t tileType) {
@@ -227,40 +205,6 @@ const char *mapTileName(uint8_t tileType) {
         return "Loading Bay";
     default:
         return "Unknown";
-    }
-}
-
-bool mapBlast(int x, int y) {
-    if (getTileAt(x, y) != MAP_STONE) {
-        return false;
-    }
-    base_map[x][y] = MAP_EMPTY;
-    return true;
-}
-
-// A rock of the plot that is earth now has been blown up.
-void mapGetBlasted(uint8_t bits[MAP_BLAST_BYTES]) {
-    for (int i = 0; i < MAP_BLAST_BYTES; i++) {
-        bits[i] = 0;
-    }
-    for (int y = 0; y < MAP_MAX_HEIGHT; y++) {
-        for (int x = 0; x < MAP_TILES_WIDTH; x++) {
-            if (plotTile(PLOT[y][x]) == MAP_STONE && base_map[x][y] != MAP_STONE) {
-                int i = y * MAP_TILES_WIDTH + x;
-                bits[i / 8] |= 1 << (i % 8);
-            }
-        }
-    }
-}
-
-void mapSetBlasted(const uint8_t bits[MAP_BLAST_BYTES]) {
-    for (int y = 0; y < MAP_MAX_HEIGHT; y++) {
-        for (int x = 0; x < MAP_TILES_WIDTH; x++) {
-            int i = y * MAP_TILES_WIDTH + x;
-            if (bits[i / 8] & (1 << (i % 8))) {
-                mapBlast(x, y);
-            }
-        }
     }
 }
 

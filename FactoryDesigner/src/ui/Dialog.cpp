@@ -30,11 +30,6 @@ void dialogPush(const char *title, const char *text) {
     queueCount++;
 }
 
-void dialogClear() {
-    queueHead = queueCount = 0;
-    toastFrames = 0;
-}
-
 bool dialogActive() {
     return queueCount > 0;
 }

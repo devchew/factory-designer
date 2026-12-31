@@ -10,18 +10,15 @@ enum class Sfx : uint8_t {
     Rotate,
     Remove,
     Deny,
-    Open, // the shop or the menu
+    Open, // a screen or the menu
     Close,
-    Buy,
     Message,
-    Land,
-    Blast,
-    Contract, // jingle: a contract done
-    Win,      // jingle: the first diamond sold
+    Contract, // jingle: an order filled
+    Win,      // jingle: a level done
     COUNT
 };
 
-void initSounds(); // before anything plays; sound and music are on until a save says otherwise
+void initSounds(); // before anything plays; sound and music are on
 void sfx(Sfx s);
 
 void blinkLed(uint8_t blinks); // the status LED, up to 15 times

@@ -14,29 +14,19 @@ const uint8_t *const SPR_ITEMS[ITEM_TYPE_COUNT] = {
     SPR_SILVER_BAR,     // ITEM_SILVER_BAR
 };
 
-struct ItemInfo {
-    const char *name;
-    uint16_t price;
-};
-
-// Raw ore sells cheap; every step of processing makes it worth more.
-static const ItemInfo ITEMS[ITEM_TYPE_COUNT] = {
-    {"Nothing", 0},        // ITEM_NONE
-    {"Coal", 2},           // ITEM_COAL
-    {"Iron ore", 3},       // ITEM_IRON_ORE
-    {"Copper ore", 4},     // ITEM_COPPER_ORE
-    {"Iron bar", 12},      // ITEM_IRON_BAR
-    {"Copper bar", 16},    // ITEM_COPPER_BAR
-    {"Diamond", 1000},     // ITEM_DIAMOND
-    {"Silver ore", 5},     // ITEM_SILVER_ORE
-    {"Crushed silver", 9}, // ITEM_CRUSHED_SILVER
-    {"Silver bar", 35},    // ITEM_SILVER_BAR
+static const char *const NAMES[ITEM_TYPE_COUNT] = {
+    "Nothing",        // ITEM_NONE
+    "Coal",           // ITEM_COAL
+    "Iron ore",       // ITEM_IRON_ORE
+    "Copper ore",     // ITEM_COPPER_ORE
+    "Iron bar",       // ITEM_IRON_BAR
+    "Copper bar",     // ITEM_COPPER_BAR
+    "Diamond",        // ITEM_DIAMOND
+    "Silver ore",     // ITEM_SILVER_ORE
+    "Crushed silver", // ITEM_CRUSHED_SILVER
+    "Silver bar",     // ITEM_SILVER_BAR
 };
 
 const char *itemName(uint8_t itemType) {
-    return itemType < ITEM_TYPE_COUNT ? ITEMS[itemType].name : "Unknown";
-}
-
-uint16_t itemPrice(uint8_t itemType) {
-    return itemType < ITEM_TYPE_COUNT ? ITEMS[itemType].price : 0;
+    return itemType < ITEM_TYPE_COUNT ? NAMES[itemType] : "Unknown";
 }

@@ -13,9 +13,8 @@ enum class Button : uint8_t {
 };
 void drawButton(Button button, int x, int y);
 
-#define ICON_DYNAMITE ENTITY_TYPE_COUNT
-#define ICON_DEMOLISH (ENTITY_TYPE_COUNT + 1)
-#define ICON_COUNT (ENTITY_TYPE_COUNT + 2)
+#define ICON_DEMOLISH ENTITY_TYPE_COUNT
+#define ICON_COUNT (ENTITY_TYPE_COUNT + 1)
 // `icon`: a machine (ENTITY_*) or ICON_*.
 void drawIcon(uint8_t icon, int x, int y);
 

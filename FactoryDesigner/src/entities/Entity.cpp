@@ -29,62 +29,47 @@ void entityDrawSprite(Entity &entity) {
     const SpriteSheet &sheet = *BEHAVIORS[entity.type]->sheet;
     const bool working = entity.working && sheet.workingFrames;
     const uint8_t count = working ? sheet.workingFrames : sheet.idleFrames;
-    const uint8_t ticks = working ? sheet.animTicks : beltAnimTicks;
+    const uint8_t ticks = working ? sheet.animTicks : BELT_ANIM_TICKS;
     uint8_t frame = sheet.first[entity.direction] + (working ? sheet.idleFrames : 0);
     if (count > 1) {
         frame += (chgame.frameCount / ticks) % count;
     }
-    drawTile(sheet.tiles, frame, entity.x * GRID_SIZE, mapScreenY(entity.y), sheet.flip[entity.direction]);
+    drawTile(sheet.tiles, frame, mapScreenX(entity.x), mapScreenY(entity.y), sheet.flip[entity.direction]);
 }
 
 #define PROGRESS_COLOUR C_GREEN
 
 void entityDrawProgress(const Entity &entity, uint16_t done, uint16_t total) {
     if (altMode && done) {
-        gfx_fillRect(entity.x * GRID_SIZE, mapScreenY(entity.y) + GRID_SIZE - 2, done * GRID_SIZE / total, 1, PROGRESS_COLOUR);
+        gfx_fillRect(mapScreenX(entity.x), mapScreenY(entity.y) + GRID_SIZE - 2, done * GRID_SIZE / total, 1, PROGRESS_COLOUR);
     }
 }
 
 void entityDrawBlocked(const Entity &entity) {
     if (altMode) {
-        int x = entity.x * GRID_SIZE + GRID_SIZE - 3, y = mapScreenY(entity.y) + 1;
+        int x = mapScreenX(entity.x) + GRID_SIZE - 3, y = mapScreenY(entity.y) + 1;
         gfx_fillRect(x, y, 3, 3, C_BLACK);
         gfx_fillRect(x + 1, y + 1, 1, 1, C_RED);
     }
 }
 
-Entity entities[MAX_ENTITIES];
-uint8_t entitiesMap[MAP_TILES_WIDTH][MAP_MAX_HEIGHT];
+Entity entities[MAP_MAX_CELLS];
 
-uint8_t lastPlacedEntityIndex = ENTITY_MAP_NONE; // Keep track of the last placed entity index
+static int lastPlaced = -1; // the cell of the last entity placed
 
 void initEntities() {
-    for (int i = 0; i < MAX_ENTITIES; i++) {
-        entities[i] = Entity{}; // also on a new game: no machine of the last one stays
+    for (Entity &e : entities) {
+        e = Entity{};
     }
-    for (int i = 0; i < MAP_TILES_WIDTH; i++) {
-        for (int j = 0; j < MAP_MAX_HEIGHT; j++) {
-            entitiesMap[i][j] = ENTITY_MAP_NONE; // No entity
-        }
-    }
-    // Every dock of the loading bay gets its ramp; the player never places them.
-    for (int i = 0; i < MAP_TILES_WIDTH; i++) {
-        for (int j = 0; j < MAP_MAX_HEIGHT; j++) {
-            if (getTileAt(i, j) == MAP_BAY_DOCK) {
-                placeEntity(i, j, ENTITY_RAMP, 0); // faces up, into the bay
+    // The player never places the ramps.
+    for (int y = 0; y < LOADING_BAY_H; y++) {
+        for (int x = 0; x < mapWidth; x++) {
+            if (getTileAt(x, y) == MAP_BAY_DOCK) {
+                placeEntity(x, y, ENTITY_RAMP, 0); // faces up, into the bay
             }
         }
     }
-    lastPlacedEntityIndex = ENTITY_MAP_NONE; // the player's first entity does not face like a ramp
-}
-
-uint8_t getFirstFreeEntityIndex() {
-    for (uint8_t i = 0; i < MAX_ENTITIES; i++) {
-        if (entities[i].type == ENTITY_NONE) {
-            return i;
-        }
-    }
-    return MAX_ENTITIES; // No free entity
+    lastPlaced = -1; // the player's first entity does not face like a ramp
 }
 
 bool canPlaceEntity(uint8_t tileType, uint8_t entityType) {
@@ -95,7 +80,7 @@ bool canPlaceEntity(uint8_t tileType, uint8_t entityType) {
         return tileType == MAP_BAY_DOCK; // ramps go only on the bay's docks (placed by initEntities)
     }
     if (tileType == MAP_BAY || tileType == MAP_BAY_DOCK || tileType == MAP_STONE) {
-        return false; // nothing else on the loading bay; nothing on rock until it is blown up
+        return false; // nothing else on the loading bay; nothing on rock
     }
     if (entityType == ENTITY_DRILL) {
         return mapTileOre(tileType) != ITEM_NONE; // a drill needs ore under it
@@ -123,37 +108,26 @@ const char *entityName(uint8_t entityType) {
 }
 
 bool placeEntity(int x, int y, uint8_t entityType, uint8_t direction) {
-    if (x >= 0 && x < MAP_TILES_WIDTH && y >= 0 && y < MAP_MAX_HEIGHT && canPlaceEntity(getTileAt(x, y), entityType)) {
-        removeEntity(x, y); // Remove any existing entity at this position
-        uint8_t firstFreeEntityIndex = getFirstFreeEntityIndex();
-        if (firstFreeEntityIndex == MAX_ENTITIES) {
-            // No free entity slot available
-            return false;
-        }
-        if (direction == DIRECTION_FROM_LAST) { // the way the last placed entity faces, or right
-            direction = lastPlacedEntityIndex != ENTITY_MAP_NONE ? entities[lastPlacedEntityIndex].direction : 1;
-        }
-        Entity &e = entities[firstFreeEntityIndex];
-        e = Entity{}; // drop the items left by the slot's previous entity
-        e.type = entityType;
-        e.x = x;
-        e.y = y;
-        e.direction = direction;
-
-        entitiesMap[x][y] = firstFreeEntityIndex;
-        lastPlacedEntityIndex = firstFreeEntityIndex;
-        return true;
+    if (!mapHas(x, y) || !canPlaceEntity(getTileAt(x, y), entityType)) {
+        return false;
     }
-    return false;
+    if (direction == DIRECTION_FROM_LAST) { // the way the last placed entity faces, or right
+        direction = lastPlaced >= 0 ? entities[lastPlaced].direction : 1;
+    }
+    lastPlaced = mapCell(x, y);
+    Entity &e = entities[lastPlaced];
+    e = Entity{}; // nothing stays of the one it replaces
+    e.type = entityType;
+    e.x = x;
+    e.y = y;
+    e.direction = direction;
+    return true;
 }
 
 void removeEntity(int x, int y) {
-    Entity *e = getEntityAt(x, y);
-    if (!e) {
-        return;
+    if (Entity *e = getEntityAt(x, y)) {
+        e->type = ENTITY_NONE; // its direction stays, for lastPlaced
     }
-    e->type = ENTITY_NONE; // frees the slot, drawEntities skips it
-    entitiesMap[x][y] = ENTITY_MAP_NONE;
 }
 
 void setEntityDirection(Entity &entity, uint8_t direction) {
@@ -167,13 +141,11 @@ void rotateEntity(Entity &entity) {
 }
 
 Entity *getEntityAt(int x, int y) {
-    if (x >= 0 && x < MAP_TILES_WIDTH && y >= 0 && y < MAP_MAX_HEIGHT) {
-        uint8_t entityIndex = entitiesMap[x][y];
-        if (entityIndex != ENTITY_MAP_NONE) {
-            return &entities[entityIndex];
-        }
+    if (!mapHas(x, y)) {
+        return nullptr;
     }
-    return nullptr;
+    Entity &e = entities[mapCell(x, y)];
+    return e.type != ENTITY_NONE ? &e : nullptr;
 }
 
 // The neighbour that takes `from`'s items on side `dir`: `from` outputs there and it takes input from that side.
@@ -193,40 +165,40 @@ bool entityPush(Entity &from, uint8_t dir, uint8_t itemType) {
 bool entityCanPush(const Entity &from, uint8_t dir, uint8_t itemType) {
     const Entity *to = pushTarget(from, dir);
     if (!to || to->type == ENTITY_RAMP) {
-        return to; // a ramp takes everything (and its accept sells it: not to be tried)
+        return to; // a ramp takes everything
     }
     Entity copy = *to; // the others only fill their own slots: try it on a copy
     return BEHAVIORS[to->type]->accept(copy, itemType, (dir + 2) & 3);
 }
 
 void updateEntities() {
-    for (int i = 0; i < MAX_ENTITIES; i++) {
-        if (entities[i].type != ENTITY_NONE) {
-            BEHAVIORS[entities[i].type]->update(entities[i]);
+    for (Entity &e : entities) {
+        if (e.type != ENTITY_NONE) {
+            BEHAVIORS[e.type]->update(e);
         }
     }
-}
-
-// An entity is drawn if its row, or a row next to it, is on screen: items on a belt
-// can stick out up to half a cell into the neighbouring row.
-static bool isEntityOnScreen(const Entity &entity) {
-    return isRowVisible(entity.y) || isRowVisible(entity.y - 1) || isRowVisible(entity.y + 1);
 }
 
 void drawEntities() {
-    updateBeltAnimTicks();
-    // Keep everything inside the map area, so nothing spills over the bottom bar.
-    gfx_setClip(0, 0, MAP_TILES_WIDTH * GRID_SIZE, MAP_TILES_HEIGHT_MAX_VISIBLE * GRID_SIZE);
-    for (int i = 0; i < MAX_ENTITIES; i++) {
-        if (entities[i].type != ENTITY_NONE && isEntityOnScreen(entities[i])) {
-            const EntityBehavior *b = BEHAVIORS[entities[i].type];
-            (b->draw ? b->draw : entityDrawSprite)(entities[i]);
-        }
-    }
-    // Second pass, so an item crossing into the next cell is not painted over by its belt.
-    for (int i = 0; i < MAX_ENTITIES; i++) {
-        if (entities[i].type != ENTITY_NONE && isEntityOnScreen(entities[i])) {
-            BEHAVIORS[entities[i].type]->drawOverlay(entities[i]);
+    clipToMap(); // nothing spills over the bottom bar
+    // The cells on screen and one more around them: items on a belt can stick out up to half a cell into the next one.
+    MapView v = mapView();
+    v.x0 = v.x0 > 0 ? v.x0 - 1 : 0;
+    v.y0 = v.y0 > 0 ? v.y0 - 1 : 0;
+    v.x1 = v.x1 + 1 < mapWidth ? v.x1 + 1 : mapWidth - 1;
+    v.y1 = v.y1 + 1 < mapHeight ? v.y1 + 1 : mapHeight - 1;
+    // Two passes, so an item crossing into the next cell is not painted over by its belt.
+    for (uint8_t pass = 0; pass < 2; pass++) {
+        for (int y = v.y0; y <= v.y1; y++) {
+            for (int x = v.x0; x <= v.x1; x++) {
+                Entity *e = getEntityAt(x, y);
+                if (!e) {
+                    continue;
+                }
+                const EntityBehavior *b = BEHAVIORS[e->type];
+                (pass ? b->drawOverlay : b->draw ? b->draw
+                                                 : entityDrawSprite)(*e);
+            }
         }
     }
     gfx_resetClip();

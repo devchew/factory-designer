@@ -5,9 +5,6 @@
 #include "../gfx/SpritePack.h"
 #include "../map/Map.h"
 
-// One for every cell a machine can stand on, and the ramps: the player never runs out.
-#define MAX_ENTITIES (MAP_TILES_WIDTH * (MAP_MAX_HEIGHT - LOADING_BAY_ROWS) + LOADING_BAY_DOCK_COUNT)
-
 #define ENTITY_NONE 0
 #define ENTITY_CONVEYOR 1
 #define ENTITY_DRILL 2
@@ -61,7 +58,7 @@ struct Entity {
     ItemSlot itemSlots[MAX_ITEM_SLOTS];
 };
 
-static_assert(sizeof(Entity) == 8, "there are MAX_ENTITIES of these in RAM");
+static_assert(sizeof(Entity) == 8, "there are MAP_MAX_CELLS of these in RAM");
 
 // How a machine looks: its frames in a pack, for each direction the idle ones, then the working ones.
 struct SpriteSheet {
@@ -94,13 +91,11 @@ void entityDrawSprite(Entity &entity);
 void entityDrawProgress(const Entity &entity, uint16_t done, uint16_t total);
 void entityDrawBlocked(const Entity &entity);
 
-extern Entity entities[MAX_ENTITIES];
+// The machine on each cell of the map, by mapCell. So they are updated in the order of the map: what a factory does
+// depends only on how it is laid out, not on the order it was built in.
+extern Entity entities[MAP_MAX_CELLS];
 
-#define ENTITY_MAP_NONE 0xFF // No entity at this position
-static_assert(MAX_ENTITIES < ENTITY_MAP_NONE, "an entity's index is one byte");
-extern uint8_t entitiesMap[MAP_TILES_WIDTH][MAP_MAX_HEIGHT];
-
-void initEntities();
+void initEntities(); // after loadMap: an empty map, with a ramp on every dock of the loading bay
 // Whether an entity of `entityType` may be built on a map tile of `tileType` (MAP_*).
 bool canPlaceEntity(uint8_t tileType, uint8_t entityType);
 const char *entityName(uint8_t entityType);

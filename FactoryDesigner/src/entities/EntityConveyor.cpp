@@ -1,5 +1,4 @@
 #include "EntityConveyor.h"
-#include "../game/Game.h"
 #include "../map/Map.h"
 #define const constexpr // for PACK_TILES, see SpritePack.h
 #include "../sprites/conveyor.h"
@@ -7,7 +6,7 @@
 
 // Items on a belt: itemSlots[0] is the one in front, the next ones follow it.
 // progress is the position in the cell: 0 = entry edge, 255 = exit edge.
-// Progress per frame: beltSpeed(), 4 at first (64 frames, ~1 s at 60 FPS, a cell), more with upgrades.
+// Progress per frame: BELT_SPEED.
 #define CONVEYOR_GAP 128 // min. progress between two items: 256 / 128 = 2 items a cell
 
 #define CONVEYOR_FRAMES SPR_CONVEYOR_U_FRAMES
@@ -43,15 +42,8 @@ static void drawBelt(const Entity &entity, uint8_t in, uint8_t out) {
         flip = FLIP_V;
         in = out = 0;
     }
-    uint8_t frame = CONVEYOR_FIRST[in][out] + chgame.frameCount / beltAnimTicks % CONVEYOR_FRAMES;
-    drawTile(CONVEYOR_PACK, frame, entity.x * GRID_SIZE, mapScreenY(entity.y), flip);
-}
-
-// The pattern moves 4 px a frame (half its period, so 2 frames make the loop); at beltSpeed() an item
-// moves 4 px in this many game frames, so both go together.
-uint8_t beltAnimTicks = 0;
-void updateBeltAnimTicks() {
-    beltAnimTicks = 4 * 256 / GRID_SIZE / beltSpeed();
+    uint8_t frame = CONVEYOR_FIRST[in][out] + chgame.frameCount / BELT_ANIM_TICKS % CONVEYOR_FRAMES;
+    drawTile(CONVEYOR_PACK, frame, mapScreenX(entity.x), mapScreenY(entity.y), flip);
 }
 
 static void entityConveyorUpdate(Entity &entity) {
@@ -59,10 +51,9 @@ static void entityConveyorUpdate(Entity &entity) {
     if (s[0].itemType == ITEM_NONE) {
         return; // slots are kept packed: no front item, no items
     }
-    const uint8_t speed = beltSpeed();
 
     // Front item: ride to the exit edge, then wait there until the neighbour takes it.
-    s[0].progress = s[0].progress > 255 - speed ? 255 : s[0].progress + speed;
+    s[0].progress = s[0].progress > 255 - BELT_SPEED ? 255 : s[0].progress + BELT_SPEED;
     if (s[0].progress == 255 && entityPush(entity, entity.direction, s[0].itemType)) {
         for (uint8_t i = 0; i + 1 < MAX_ITEM_SLOTS; i++) {
             s[i] = s[i + 1];
@@ -74,7 +65,7 @@ static void entityConveyorUpdate(Entity &entity) {
     // The others follow, at least CONVEYOR_GAP behind the one ahead, so a jam builds up by itself.
     for (uint8_t i = 1; i < MAX_ITEM_SLOTS && s[i].itemType != ITEM_NONE; i++) {
         uint8_t limit = s[i - 1].progress >= CONVEYOR_GAP ? s[i - 1].progress - CONVEYOR_GAP : 0;
-        uint8_t next = s[i].progress > 255 - speed ? 255 : s[i].progress + speed;
+        uint8_t next = s[i].progress > 255 - BELT_SPEED ? 255 : s[i].progress + BELT_SPEED;
         if (next > limit) {
             next = limit;
         }
@@ -132,7 +123,7 @@ static void entityConveyorDraw(Entity &entity) {
 static void entityConveyorDrawItems(Entity &entity) {
     uint8_t out = entity.direction & 3;
     const int half = GRID_SIZE / 2;
-    int cx = entity.x * GRID_SIZE + half, cy = mapScreenY(entity.y) + half;
+    int cx = mapScreenX(entity.x) + half, cy = mapScreenY(entity.y) + half;
     for (uint8_t i = 0; i < MAX_ITEM_SLOTS; i++) {
         const ItemSlot &slot = entity.itemSlots[i];
         if (slot.itemType == ITEM_NONE) {

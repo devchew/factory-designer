@@ -1,5 +1,5 @@
 #include "EntitySplitter.h"
-#include "../game/Game.h"
+#include "EntityConveyor.h"
 #include "../map/Map.h"
 #define const constexpr // for PACK_TILES, see SpritePack.h
 #include "../sprites/splitter.h"
@@ -38,8 +38,8 @@ static uint8_t splitterSide(uint8_t direction, uint8_t side) {
     return (direction + (side ? 1 : 3)) & 3;
 }
 
-static uint8_t step(uint8_t progress, uint8_t speed, uint8_t limit) {
-    return progress + speed < limit ? progress + speed : limit;
+static uint8_t step(uint8_t progress, uint8_t limit) {
+    return progress + BELT_SPEED < limit ? progress + BELT_SPEED : limit;
 }
 
 static void entitySplitterUpdate(Entity &entity) {
@@ -47,12 +47,11 @@ static void entitySplitterUpdate(Entity &entity) {
     if (s[0].itemType == ITEM_NONE) {
         return; // kept packed: no first item, no items
     }
-    const uint8_t speed = beltSpeed();
 
     // The first item: to the centre, turn, to the edge, out.
     ItemSlot &f = s[0];
     if (f.progress < SPLITTER_CENTRE) {
-        f.progress = step(f.progress, speed, SPLITTER_CENTRE); // it turns in the frame it gets there
+        f.progress = step(f.progress, SPLITTER_CENTRE); // it turns in the frame it gets there
     }
     if (f.progress == SPLITTER_CENTRE) {
         for (uint8_t i = 0; i < 2; i++) {
@@ -66,7 +65,7 @@ static void entitySplitterUpdate(Entity &entity) {
         }
     }
     if (f.progress > SPLITTER_CENTRE) {
-        f.progress = step(f.progress, speed, SPLITTER_EDGE);
+        f.progress = step(f.progress, SPLITTER_EDGE);
         if (f.progress == SPLITTER_EDGE) {
             if (!(entityIO(entity) & IO_OUT(f.inDir))) {
                 f.progress = SPLITTER_CENTRE; // the splitter was turned round: that side is no exit now, pick again
@@ -85,7 +84,7 @@ static void entitySplitterUpdate(Entity &entity) {
             limit = SPLITTER_CENTRE;
         }
         if (s[1].progress < limit) {
-            s[1].progress = step(s[1].progress, speed, limit);
+            s[1].progress = step(s[1].progress, limit);
         }
     }
 }
@@ -113,7 +112,7 @@ static const SplitterBox SPLITTER_BOX[4] = {{1, 3, 14, 10}, {3, 1, 12, 14}, {1, 
 // Each item: from the back edge to the centre, then on to the side it turned to; the box over them.
 static void entitySplitterDrawItem(Entity &entity) {
     const int half = GRID_SIZE / 2;
-    const int cx = entity.x * GRID_SIZE, cy = mapScreenY(entity.y);
+    const int cx = mapScreenX(entity.x), cy = mapScreenY(entity.y);
     const ItemSlot *s = entity.itemSlots;
     if (s[0].itemType == ITEM_NONE) {
         return; // kept packed: nothing to cover
@@ -135,15 +134,9 @@ static void entitySplitterDrawItem(Entity &entity) {
 
     // The box again, over the items: the sprite drawn once more, clipped to it (and to the map).
     const SplitterBox &b = SPLITTER_BOX[entity.direction & 3];
-    const int mapBottom = MAP_TILES_HEIGHT_MAX_VISIBLE * GRID_SIZE;
-    int top = cy + b.y0, bottom = cy + b.y1 + 1;
-    top = top < 0 ? 0 : top;
-    bottom = bottom > mapBottom ? mapBottom : bottom;
-    if (bottom > top) {
-        gfx_setClip(cx + b.x0, top, b.x1 - b.x0 + 1, bottom - top);
-        entityDrawSprite(entity); // the same frame as the one under it
-        gfx_setClip(0, 0, MAP_TILES_WIDTH * GRID_SIZE, mapBottom); // back to drawEntities' clip
-    }
+    clipToMap(cx + b.x0, cy + b.y0, b.x1 - b.x0 + 1, b.y1 - b.y0 + 1);
+    entityDrawSprite(entity); // the same frame as the one under it
+    clipToMap(); // back to drawEntities' clip
 
     if (s[0].progress == SPLITTER_CENTRE || s[0].progress == SPLITTER_EDGE) {
         entityDrawBlocked(entity); // neither side has room / its side has none

@@ -2,88 +2,46 @@
 #include "Dialog.h"
 #include "Menu.h"
 #include "Pictures.h"
-#include "Shop.h"
 #include "../entities/Entity.h"
 #include "../game/Game.h"
 #include "../game/Sounds.h"
 #include "../map/Map.h"
 
-uint8_t cursorX = 6;
-uint8_t cursorY = 3;
-uint8_t selectedHotbarPosition = 0;
+static uint8_t cursorX, cursorY; // in cells
+static uint8_t selected = 0;     // the slot of the hotbar picked
 
-// The machines in the hotbar, left to right; a slot shows once its machine is unlocked.
+// The machines in the hotbar, left to right, then REM.
 static const uint8_t HOTBAR[] = {ENTITY_CONVEYOR, ENTITY_DRILL, ENTITY_SMELTER, ENTITY_SPLITTER, ENTITY_CRUSHER};
-#define HOTBAR_SLOTS (sizeof(HOTBAR) / sizeof(HOTBAR[0]))
-#define HOTBAR_POSITION_DYNAMITE 5 // a slot of its own once the shop sells dynamite
-#define HOTBAR_POSITION_DEMOLISH 6
+#define HOTBAR_MACHINES (sizeof(HOTBAR) / sizeof(HOTBAR[0]))
+#define HOTBAR_DEMOLISH HOTBAR_MACHINES
+#define HOTBAR_Y MAP_VIEW_H
 
-#define BLAST_FRAMES 24
-static uint8_t blastX, blastY, blastFrames = 0; // the explosion being drawn, frames left
-
-static_assert(HOTBAR_SLOTS <= HOTBAR_POSITION_DYNAMITE, "the machines' slots end before the dynamite's");
-
-static void highlightCell(int x, int cellY) {
-    // dashed rectangle around the map cell at (x, cellY)
-    int y0 = mapScreenY(cellY);
+// A dashed frame round the cell under the cursor.
+static void drawCursor() {
+    const int x0 = mapScreenX(cursorX), y0 = mapScreenY(cursorY);
+    clipToMap();
     for (int i = 0; i < GRID_SIZE; i++) {
         if (i % 4 < 2) {
-            gfx_pixel(x * GRID_SIZE + i, y0, C_WHITE);                 // top
-            gfx_pixel(x * GRID_SIZE + i, y0 + GRID_SIZE - 1, C_WHITE); // bottom
-            gfx_pixel(x * GRID_SIZE, y0 + i, C_WHITE);                 // left
-            gfx_pixel(x * GRID_SIZE + GRID_SIZE - 1, y0 + i, C_WHITE); // right
+            gfx_pixel(x0 + i, y0, C_WHITE);                 // top
+            gfx_pixel(x0 + i, y0 + GRID_SIZE - 1, C_WHITE); // bottom
+            gfx_pixel(x0, y0 + i, C_WHITE);                 // left
+            gfx_pixel(x0 + GRID_SIZE - 1, y0 + i, C_WHITE); // right
         }
     }
+    gfx_resetClip();
 }
 
-static void drawSlot(int x, int y, uint8_t icon, const char *text, const bool selected) {
-    gfx_roundRect(x, y, 16, 16, 1, selected ? C_RUST : C_SLATE);
-    if (icon != ENTITY_NONE) {
-        drawIcon(icon, x + 2, y + 2);
-    }
-    if (text != nullptr) {
-        gfx_text(x + 15 - gfx_textWidth(text), y + 14, text, C_WHITE);
-    }
+static void drawSlot(int x, uint8_t icon, bool picked) {
+    gfx_roundRect(x, HOTBAR_Y + 1, 16, 16, 1, picked ? C_RUST : C_SLATE);
+    drawIcon(icon, x + 4, HOTBAR_Y + 5);
 }
 
 static void drawHotbar() {
-    gfx_fillRect(0, 98, 128, 18, C_GREY); // background
-
-    for (uint8_t i = 0; i < HOTBAR_SLOTS; i++) {
-        uint8_t type = HOTBAR[i];
-        if (!entityUnlocked(type)) {
-            drawSlot(1 + i * 18, 99, ENTITY_NONE, nullptr, false);
-            continue;
-        }
-        char count[6];
-        fmtInt(count, stock[type]);
-        drawSlot(1 + i * 18, 99, type, count, selectedHotbarPosition == i);
+    gfx_fillRect(0, HOTBAR_Y, SCREEN_W, 18, C_GREY); // background
+    for (uint8_t i = 0; i < HOTBAR_MACHINES; i++) {
+        drawSlot(1 + i * 18, HOTBAR[i], selected == i);
     }
-
-    if (dynamiteUnlocked()) {
-        char count[6];
-        fmtInt(count, dynamite);
-        drawSlot(1 + HOTBAR_POSITION_DYNAMITE * 18, 99, ICON_DYNAMITE, count, selectedHotbarPosition == HOTBAR_POSITION_DYNAMITE);
-    }
-
-    drawSlot(111, 99, ICON_DEMOLISH, "REM", selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH);
-}
-
-// A flash and a ring of fire growing out of the cell blown up.
-static void drawBlast() {
-    if (blastFrames == 0) {
-        return;
-    }
-    blastFrames -= 2; // drawn every other frame
-    int t = BLAST_FRAMES - blastFrames; // 1 .. BLAST_FRAMES
-    int cx = blastX * GRID_SIZE + GRID_SIZE / 2, cy = mapScreenY(blastY) + GRID_SIZE / 2;
-    gfx_setClip(0, 0, MAP_TILES_WIDTH * GRID_SIZE, MAP_TILES_HEIGHT_MAX_VISIBLE * GRID_SIZE);
-    if (t < 6) {
-        gfx_fillCircle(cx, cy, 2 + t * 2, C_WHITE);
-    }
-    gfx_circle(cx, cy, 3 + t, C_GOLD);
-    gfx_circle(cx, cy, 2 + t / 2, C_RED);
-    gfx_resetClip();
+    drawSlot(111, ICON_DEMOLISH, selected == HOTBAR_DEMOLISH);
 }
 
 // A black box with a frame, stuck to an edge of the screen (or the hotbar): only the corner pointing
@@ -99,26 +57,6 @@ static void drawPanel(int x0, int y0, int x1, int y1, bool left, bool top) {
     gfx_resetClip();
 }
 
-// Money on the left, the contract on the right, stuck to the top of the screen.
-static void drawHud() {
-    char buf[24];
-    fmtCash(buf, money);
-    int w = gfx_textWidth(buf);
-    drawPanel(0, 0, w + 3, 8, true, true); // round at the bottom right
-    gfx_text(2, 6, buf, C_GOLD);
-
-    if (contractActive()) {
-        char *p = fmtStr(buf, itemName(contractItem()));
-        p = fmtStr(p, " ");
-        p = fmtInt(p, contractDelivered());
-        p = fmtStr(p, "/");
-        fmtInt(p, contractAmount());
-        w = gfx_textWidth(buf);
-        drawPanel(126 - w - 3, 0, 127, 8, false, true); // round at the bottom left
-        gfx_text(126 - w, 6, buf, C_WHITE);
-    }
-}
-
 // What is under the cursor, in a box on the hotbar: the machine and the ground it stands on.
 // It sits on the half of the screen away from the cursor, so it never hides the cell it names.
 static void drawInfo() {
@@ -126,7 +64,7 @@ static void drawInfo() {
     uint8_t tile = getTileAt(cursorX, cursorY);
     const Entity *e = getEntityAt(cursorX, cursorY);
     if (e && e->type == ENTITY_RAMP) {
-        fmtStr(buf, "Ramp: sells all it gets");
+        fmtStr(buf, "Ramp: takes everything");
     } else if (e) {
         char *p = fmtStr(buf, entityName(e->type));
         if (tile != MAP_EMPTY) {
@@ -139,7 +77,7 @@ static void drawInfo() {
         fmtStr(buf, tile == MAP_STONE ? "Rock" : mapTileName(tile));
     }
     int w = gfx_textWidth(buf);
-    if (cursorX < MAP_TILES_WIDTH / 2) {
+    if (mapScreenX(cursorX) + GRID_SIZE / 2 < SCREEN_W / 2) {
         drawPanel(126 - w - 3, 89, 127, 97, false, false); // round at the top left
         gfx_text(126 - w, 96, buf, C_WHITE);
     } else {
@@ -173,7 +111,7 @@ static bool directionFires(uint8_t dir, uint8_t button) {
 }
 
 // Moves the cursor one cell for a pressed (or held) direction; returns the direction (0 up .. 3 left)
-// or 0xFF. It stops at the edges of the land owned. While dragging it moves one cell a frame, so the
+// or 0xFF. It stops at the edges of the map. While dragging it moves one cell a frame, so the
 // line stays in one piece.
 static uint8_t updateCursor() {
     static const uint8_t BUTTONS[4] = {UP_BUTTON, RIGHT_BUTTON, DOWN_BUTTON, LEFT_BUTTON};
@@ -183,7 +121,7 @@ static uint8_t updateCursor() {
             continue;
         }
         int x = cursorX + DIR_DX[dir], y = cursorY + DIR_DY[dir];
-        if (x < 0 || x >= MAP_TILES_WIDTH || y < 0 || y >= currentMapHeight) {
+        if (!mapHas(x, y)) {
             continue;
         }
         cursorX = x;
@@ -193,25 +131,24 @@ static uint8_t updateCursor() {
     if (moved != 0xFF) {
         sfx(Sfx::Cursor);
     }
-    scrollToRow(cursorY); // the view follows the cursor
+    scrollToCell(cursorX, cursorY); // the view follows the cursor
     return moved;
 }
 
 // One step of a drag: the cursor has just moved `dir` from (fromX, fromY) while BTN_DO is held.
 static void dragStep(int fromX, int fromY, uint8_t dir) {
-    if (selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH) {
+    if (selected == HOTBAR_DEMOLISH) {
         gameDemolish(cursorX, cursorY);
         return;
     }
-    if (selectedHotbarPosition >= HOTBAR_SLOTS || HOTBAR[selectedHotbarPosition] != ENTITY_CONVEYOR) {
-        return; // only belts are laid in lines (and dynamite goes one stick at a time)
+    if (selected >= HOTBAR_MACHINES || HOTBAR[selected] != ENTITY_CONVEYOR) {
+        return; // only belts are laid in lines
     }
     // A belt on the new cell, pointing on; a belt already there is turned, any other machine is left alone.
     Entity *here = getEntityAt(cursorX, cursorY);
     if (here) {
         if (here->type == ENTITY_CONVEYOR && here->direction != dir) {
             setEntityDirection(*here, dir);
-            gameDirty = true;
         }
     } else if (gameBuild(cursorX, cursorY, ENTITY_CONVEYOR)) {
         here = getEntityAt(cursorX, cursorY);
@@ -223,65 +160,16 @@ static void dragStep(int fromX, int fromY, uint8_t dir) {
     Entity *prev = getEntityAt(fromX, fromY);
     if (here && (entityIO(*here) & IO_IN(side)) && prev && prev->type == ENTITY_CONVEYOR && prev->direction != dir) {
         setEntityDirection(*prev, dir);
-        gameDirty = true;
-    }
-}
-
-// Next unlocked machine, then the demolish slot, then round again.
-static bool hotbarPositionUsable(uint8_t pos) {
-    if (pos < HOTBAR_SLOTS) {
-        return entityUnlocked(HOTBAR[pos]);
-    }
-    if (pos == HOTBAR_POSITION_DYNAMITE) {
-        return dynamiteUnlocked();
-    }
-    return pos == HOTBAR_POSITION_DEMOLISH;
-}
-
-static void nextEntity() {
-    do {
-        selectedHotbarPosition = selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH ? 0 : selectedHotbarPosition + 1;
-    } while (!hotbarPositionUsable(selectedHotbarPosition));
-}
-
-// START: a press opens the shop (once it is open for business), held it opens the menu. CHGame leaves
-// for the console's menu at 3 s, so ours comes well before.
-#define MENU_HOLD_FRAMES 30      // 0.5 s
-static uint8_t startHeld = 0xFF; // frames START has been held since it was pressed here; 0xFF = not ours
-
-static void updateStart() {
-    if (chgame.justPressed(START_BUTTON)) {
-        startHeld = 0;
-    }
-    if (startHeld == 0xFF) {
-        return; // held from the shop or the menu that it closed
-    }
-    if (chgame.pressed(START_BUTTON)) {
-        if (++startHeld >= MENU_HOLD_FRAMES) {
-            startHeld = 0xFF;
-            openMenu();
-        }
-    } else {
-        startHeld = 0xFF; // let go early: a press
-        if (shopUnlocked) {
-            openShop();
-        }
     }
 }
 
 static void updateSelectedEntity() {
     if (chgame.justPressed(BTN_DO)) {
         dragging = true; // until it is let go
-        if (selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH) {
+        if (selected == HOTBAR_DEMOLISH) {
             gameDemolish(cursorX, cursorY);
-        } else if (selectedHotbarPosition == HOTBAR_POSITION_DYNAMITE) {
-            if (gameBlast(cursorX, cursorY)) {
-                blastX = cursorX;
-                blastY = cursorY;
-                blastFrames = BLAST_FRAMES;
-            }
         } else {
-            gameBuild(cursorX, cursorY, HOTBAR[selectedHotbarPosition]);
+            gameBuild(cursorX, cursorY, HOTBAR[selected]);
         }
         return;
     }
@@ -292,47 +180,38 @@ static void updateSelectedEntity() {
                 sfx(Sfx::Rotate);
             }
             rotateEntity(*e);
-            gameDirty = true; // turned
             return;
         }
     }
     if (chgame.justPressed(SELECT_BUTTON)) {
-        nextEntity();
+        selected = selected == HOTBAR_DEMOLISH ? 0 : selected + 1;
         sfx(Sfx::Pick);
     }
 }
 
-inline void drawBar() {
-    gfx_fillRect(0, 116, 128, 12, C_STONE); // background
+static void drawBar() {
+    gfx_fillRect(0, 116, SCREEN_W, 12, C_STONE); // background
 
     drawButton(Button::Do, 0, 117);
-    if (selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH) {
-        gfx_text(17, 124, "Remove", C_WHITE);
-    } else if (selectedHotbarPosition == HOTBAR_POSITION_DYNAMITE) {
-        gfx_text(17, 124, "Blast", C_WHITE);
-    } else {
-        gfx_text(17, 124, "Place", C_WHITE);
-    }
+    gfx_text(17, 124, selected == HOTBAR_DEMOLISH ? "Remove" : "Place", C_WHITE);
 
-    Entity *e = getEntityAt(cursorX, cursorY);
+    const Entity *e = getEntityAt(cursorX, cursorY);
     if (e && entityCanRotate(*e)) {
         drawButton(Button::Turn, 44, 117);
         gfx_text(61, 124, "Rotate", C_WHITE);
     }
 
-    if (shopUnlocked) {
-        drawButton(Button::Start, 96, 117);
-        gfx_text(112, 124, "Shop", C_WHITE);
-    } else {
-        drawButton(Button::Select, 96, 117);
-        gfx_text(112, 124, "Pick", C_WHITE);
-    }
+    drawButton(Button::Select, 96, 117);
+    gfx_text(112, 124, "Pick", C_WHITE);
 }
 
 void initUi() {
-    selectedHotbarPosition = 0; // Start with conveyor selected
-    cursorX = 6;                // over the first coal, below a ramp
-    cursorY = 3;
+    selected = 0; // belts
+    cursorX = mapBayX + LOADING_BAY_DOCK_FIRST + 1; // below the middle ramp
+    cursorY = LOADING_BAY_H + 1;
+    scrollToCorner(0, 0); // whatever was in view before
+    scrollToCell(cursorX, cursorY);
+    scrollNow();
 }
 
 void updateUi() {
@@ -346,13 +225,8 @@ void updateUi() {
         updateMenu();
         return;
     }
-    if (shopOpen()) {
-        dragging = false;
-        updateShop();
-        return;
-    }
-    updateStart();
-    if (menuOpen() || shopOpen()) {
+    if (chgame.justPressed(START_BUTTON)) {
+        openMenu();
         return;
     }
     if (dragging && !chgame.pressed(BTN_DO)) {
@@ -367,20 +241,12 @@ void updateUi() {
     updateSelectedEntity();
 }
 
-// The mine keeps working while the shop is open; a message or the menu stops it.
 bool uiPaused() {
     return dialogActive() || menuOpen();
 }
 
 void drawUi() {
-    if (shopOpen()) {
-        drawShop();
-        drawDialog();
-        return;
-    }
-    drawBlast();
-    highlightCell(cursorX, cursorY);
-    drawHud();
+    drawCursor();
     drawToast();
     drawInfo();
     drawBar();

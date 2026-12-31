@@ -3,7 +3,6 @@
 #include "config.h"
 #include "src/entities/Entity.h"
 #include "src/game/Game.h"
-#include "src/game/SaveGame.h"
 #include "src/game/Sounds.h"
 #include "src/map/Map.h"
 #include "src/ui/Levels.h"
@@ -20,11 +19,8 @@ void setup() {
     pal::setFx(C_DARK_BLUE, SPRITE_PALETTE[C_DARK_BLUE]);
     pal::setFx(SPRITE_TRANSPARENT, SPRITE_PALETTE[SPRITE_TRANSPARENT]);
     gfx_setFont(&CHGfx_Tiny3x5);    // default font: 3x5 pixels, y of gfx_text is the baseline
-    initSounds(); // before loadGame, which may turn the sound off
-    initMap();
-    initEntities();
-    initUi();
-    openTitle(loadGame()); // loaded here for its settings (sound); START loads it again, or starts a new game
+    initSounds();
+    openTitle(); // START goes on to the game
     chgame.setFrameRate(60);
 }
 
@@ -38,20 +34,19 @@ void loop() {
     if (levelsOpen()) { // over the title, which waits
         updateLevels();
     } else if (titleOpen()) {
-        updateEntities(); // the mine behind the title
+        updateEntities(); // the factory behind the title
         updateTitle();    // START: the game, from the next frame
     } else {
         updateUi();
         if (!uiPaused()) {
             updateEntities();
-            updateGame(); // may open a dialog: the game waits from the next frame
         }
     }
     updateMap();
     pal::tick();
     updateLed();
 
-    // The game runs at 60 a second but draws at 30, which leaves the time for a full mine and the sound.
+    // The game runs at 60 a second but draws at 30, which leaves the time for a full factory and the sound.
     static bool drawNow = false;
     drawNow = !drawNow;
     if (!drawNow) {
@@ -65,11 +60,10 @@ void loop() {
         return;
     }
     if (titleOpen()) {
-        drawTitle(); // no updateSave: its mine must never land in the save
+        drawTitle();
         gfx_flushAsync();
         return;
     }
-    updateSave(); // writes flash through CHGfx's scratch buffer: only while no flush runs
     pal::commit();
     gfx_clear(C_BLACK);
     drawMap();

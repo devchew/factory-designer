@@ -30,13 +30,13 @@ fast it delivers and how little it costs.
 
 | | Limit | Now | Expected at the end (estimate) |
 |---|---|---|---|
-| Flash | 50,432 B (keeps both save pages) | 39,468 B | about 45 KB |
-| Static RAM | 18,416 B | about 15.6 KB | about 17 KB |
-| Save record | 244 B, one record | about 180 B | 240 B |
+| Flash | 50,432 B (keeps both save pages) | 34,424 B | about 45 KB |
+| Static RAM | 18,416 B | 16,316 B | about 17 KB |
+| Save record | 244 B, one record | none until stage 6 | 240 B |
 
-- Flash: removing the old game gives back about 4 KB. New: card library 1.7 KB, parser about 2 KB, screens about 2 KB, recipe book about 1 KB,
+- Flash still to come: parser about 2 KB, screens about 2 KB, recipe book about 1 KB,
   three machines about 3 KB.
-- RAM: 240 machines at 8 B (+0.5 KB), the maps (+0.1 KB), the current level (about 0.2 KB), the level list (about 0.4 KB).
+- RAM still to come: the current level (about 0.2 KB), the level list (about 0.4 KB).
 - The card library `CHSd` **only reads**, so ratings and the factory stay in the console's flash.
 - Every PR states flash and RAM from the build output.
 
@@ -175,7 +175,7 @@ map
 |---|---|
 | `src/level/` (new) | `Level.h/.cpp`: the current level and the text parser, fed a block at a time, with no Arduino code so it also builds on a PC. `Card.h/.cpp`: scan, sort, read blocks, reasons for failure |
 | `src/map/` | Width and height from the level; one array of 240 cells; `mapScrollX` / `mapScreenX` beside the vertical ones; `scrollToRow` becomes `scrollToCell`. The fence is a ring one cell wide outside the map, drawn as the locked land is now (dithered earth, dashed gold line), without the sign, on all four sides |
-| `src/entities/` | `entitiesMap` with the map's layout; `MAX_ENTITIES` 240; every `x * GRID_SIZE` goes through `mapScreenX`; draw only what is on screen in both directions; a reset that empties all machines |
+| `src/entities/` | One machine a cell, in the order of the map: no `entitiesMap`, and what a factory does depends only on its layout, not on the order it was built in; every `x * GRID_SIZE` goes through `mapScreenX`; draw only what is on screen in both directions; a reset that empties all machines |
 | `src/game/` | `Game` becomes the level's state: phase, clock, deliveries, cost, ratings. `gameDeliver` counts instead of paying |
 | `src/ui/` | New: level list, briefing, result, recipe book (`Recipes.h/.cpp`; `EntityProcessor` gets a lookup of a recipe by what it makes). Rebuilt: bottom bars, menu, input. `Shop` goes; its row drawing becomes the list |
 | `src/ui/Title.cpp` | New name, the scene behind it fitted to the narrower bay |
@@ -222,9 +222,12 @@ One branch and one PR each. Every stage builds, runs and can be played.
   *Done when:* both emulators list the files, and a missing card, an exFAT card and a missing folder each show their message.
   *Result:* the web emulator lists them from `sdcard.zip` and from the cart. No card and exFAT are tested on the PC only
   (`scripts/test.sh`): the web emulator always has a FAT card in. Flash 43,096 B, RAM 16,292 B.
-- [ ] **3. New map.** Any size, scrolling both ways, fence, 6-cell bay, cursor and drawing in both directions. Story, contracts, shop,
+- [x] **3. New map.** Any size, scrolling both ways, fence, 6-cell bay, cursor and drawing in both directions. Story, contracts, shop,
   land and dynamite go. One level built into the code for now; saving is off until stage 6.
   *Done when:* 8x6, 24x10 and 10x24 maps scroll to the fence on every side with nothing drawn outside the map area.
+  *Result:* checked in the web emulator, also in mid-scroll (`Builtin.h` has the three maps). A sandbox until stage 4: machines
+  are free, the controls and the hotbar are the old ones. The save code is gone from the sources; stage 6 can take its packing
+  of cells from `git show 921a2cb:FactoryDesigner/src/game/SaveGame.cpp`. Flash 34,424 B, RAM 16,316 B.
 - [ ] **4. Build and run.** Phases, orders, clock, cost, speeds, new controls, bottom bars, menu, result screen.
   *Done when:* the same factory gives the same time at x1, x2 and x4, and after a stop and a restart. A full 240-cell map keeps up at x4;
   if not, the top speed drops to what does.
@@ -255,7 +258,6 @@ One branch and one PR each. Every stage builds, runs and can be played.
 
 - Roller, assembler, jeweller: 16x16, up / right / down with 2 idle and 2 working frames; left is mirrored.
 - Items 8x8: wire, motor, circuit, ring, robot. Icons 8x8: the three machines.
-- Loading bay 96x32: the present one with 2 cells of wall cut out.
 - UI: a star and a coin, full and empty.
 
 Drawn from scratch in the present style. The licence of the pack in `Assets/` forbids redistributing its art on its own.
