@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Assemble the web version in _site/: the CHGame web emulator, the game's .bin and an
-# index.html that starts it. GitHub Pages serves this folder (.github/workflows/page.yml).
+# Assemble the web version in _site/: the CHGame web emulator, the game's .bin, an
+# index.html that starts it, and the level editor in editor/. GitHub Pages serves this folder (.github/workflows/page.yml).
 # Usage: web.sh [--no-build] [--serve]
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
@@ -42,6 +42,7 @@ cp -R "$(dirname "$EMU_HTML")"/. "$SITE_DIR"/
 cp "$BIN" "$SITE_DIR/$SKETCH_NAME.bin"
 require_python
 "$PYTHON" "$ROOT/scripts/levels.py" card "$SITE_DIR/sdcard.zip" # beside the page: the emulator fills its card from it
+"$PYTHON" "$ROOT/scripts/editor.py" "$SITE_DIR/editor"
 
 # Cache-buster, so browsers fetch the new .bin after each deploy.
 VER="$(sha256_of "$BIN" | cut -c1-12)"

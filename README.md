@@ -5,7 +5,8 @@ Each level gives you a map, some machines and an order. Design a factory, start 
 and how little it costs.
 
 **[Play it in the browser](https://devchew.github.io/factory-designer/)** ([keys](#emulator-controls-web-version)), or [build it](#prerequisites) for the console.
-The levels are text files on the SD card, so you can [make your own](#levels-and-the-sd-card) without building the game again.
+The levels are text files on the SD card, so you can make your own without building the game again: with the **[level editor](https://devchew.github.io/factory-designer/editor/)**
+in the browser, or in any [text editor](#levels-and-the-sd-card).
 
 ## How to play
 
@@ -84,6 +85,22 @@ The game saves by itself, in the console's flash: the settings, the best stars a
 minute. The list of levels shows the ratings, and an icon on the level the saved factory is in. The first machine built in another
 level asks before it takes that factory's place. A level whose file has been changed counts as a new one.
 
+## Level editor
+
+[The editor](https://devchew.github.io/factory-designer/editor/) is a web page. Paint the map, fill in the rest, and it says at once whether the
+level is right, by the game's own rules, or which line is wrong. It also warns when an order can never be complete: no such ore on
+the map, or a machine that is not allowed.
+
+- **Play it** starts the game in the web emulator with your level on its card; it is in the list by its file name.
+- **Save file** gives the `.TXT` for the SD card of a console. **Open** takes one, also dropped on the page, and *Game's levels* has the six
+  of the game to start from.
+- The file is shown as it will be, and can be written in directly. The editor keeps your comments.
+- Keys: 1-8 pick what to paint, Ctrl+Z and Ctrl+Shift+Z undo and redo, Ctrl+S saves. On the map the arrows move and Space paints.
+- The last level is kept in the browser, but save the ones you care about: the emulator's card in the browser is emptied and filled anew
+  after each update of the game.
+
+It is `web/editor/`; `bash scripts/web.sh --serve` serves it at `http://127.0.0.1:8000/editor/`.
+
 ## Levels and the SD card
 
 A console needs a FAT16 or FAT32 card (not exFAT) with the files of `levels/` in a folder `FACTORY`. File names are 1 to 8 of
@@ -122,6 +139,7 @@ any: after removing or renaming a level, empty its card.
 
 - Arduino IDE 2.x (its bundled `arduino-cli` is used), or `arduino-cli` on PATH (`brew install arduino-cli` on macOS)
 - Python 3, for `scripts/levels.py` (checks and packs the levels in every build) and the tests
+- Node.js, for the tests of the level editor only
 - Windows: Git for Windows (Git Bash)
 - macOS on Apple Silicon: Rosetta 2. The CHGame RISC-V compiler only ships as an Intel binary for macOS:
 
@@ -143,7 +161,7 @@ and generates the IntelliSense config (see below).
 ```bash
 bash scripts/build.sh          # compile for Rev1 -> build/FactoryDesigner.ino.bin (.hex/.elf/.chg)
 bash scripts/build.sh rev0     # compile for the legacy Rev0 board
-bash scripts/test.sh           # tests on the PC: the level files and their reader, the SD card, the recipes, the levels won, the saves
+bash scripts/test.sh           # tests on the PC: the level files and their reader, the level editor, the SD card, the recipes, the levels won, the saves
 ```
 
 The Rev1 build also makes `build/FactoryDesigner.chgame`: the program together with the levels for its SD card.
@@ -169,9 +187,10 @@ What is planned is in [PLAN.md](PLAN.md), what is still open in [NOTES.md](NOTES
 
 `scripts/test.sh` runs the real sources on the PC:
 
-- **The level files.** Their rules are written twice, in `src/level/Level.cpp` and `scripts/levels.py`. Both read `tests/levels/good`,
+- **The level files.** Their rules are written three times, in `src/level/Level.cpp`, `scripts/levels.py` and `web/editor/level.js`. All read `tests/levels/good`,
   `tests/levels/bad` (with what is wrong in `bad.txt`) and thousands of files broken at random, and must say the same.
   `SMALL`, `WIDE` and `TALL` in `tests/levels/good` are maps for trying out the scrolling.
+- **The level editor**: what it changes in the text of a level (`tests/editor`), and its recipes against the game's.
 - **The levels themselves.** `tests/factories` has two factories for each, drawn in text: `01-FAST.TXT` must get three stars and
   `01-CHEAP.TXT` three coins. A new level needs both, and so do new limits, prices or times. `tests/sim/factory_test.cpp` describes the format.
 - **The machines**: every recipe from every side, and the same time for the same factory. **The saves** and **the SD card**, on card images.
@@ -271,7 +290,7 @@ A machine that turns one or two kinds of item into another one needs no code of 
    that each item has one recipe or is an ore, and that `RECIPE_DEPTH` is right.
 4. `Pictures.cpp`: its icon.
 5. The names in the level files: `ITEM_KEYS`, `MACHINE_KEYS` and `PRICES` in `Level.cpp`, `ITEMS` and `MACHINES` in
-   `scripts/levels.py`, and the tables in `tests/level/run.py`.
+   `scripts/levels.py`, `ITEMS`, `PRICES` and `RECIPES` in `web/editor/level.js`, and the tables in `tests/level/run.py` and `tests/level/editor_check.js`.
 
 It costs about 1 KB of flash with its sprites, and a few bytes of RAM: `Entity` is the same 8 bytes for every type.
 
@@ -333,7 +352,7 @@ bash scripts/intellisense.sh       # or rev0
 ## Web version (GitHub Pages)
 
 Every push to `master` builds the game and deploys it with the
-[web build of CHGame Emulator](https://github.com/joyrider3774/chgame_emulator) to GitHub Pages
+[web build of CHGame Emulator](https://github.com/joyrider3774/chgame_emulator) and the level editor to GitHub Pages
 (`.github/workflows/page.yml`). In the repository settings, set *Pages > Source* to *GitHub Actions*.
 
 To preview it locally:

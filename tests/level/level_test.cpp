@@ -1,8 +1,10 @@
 // The game's own reader of level files (Level.cpp) on a PC.
 //   level_test FILE...   for each: "LINE|what is wrong", "|" if nothing, and then what it has read
+//   level_test recipes   every item: how it is made
 #include <initializer_list>
 #include <stdio.h>
 #include <string.h>
+#include "../../FactoryDesigner/src/entities/EntityProcessor.h"
 #include "../../FactoryDesigner/src/level/Level.h"
 #include "../../FactoryDesigner/src/map/Map.h"
 
@@ -43,7 +45,26 @@ static void describe(char *out, size_t size, uint16_t piece, uint16_t length) {
     }
 }
 
+static void printRecipes() {
+    for (uint8_t item = 1; item < ITEM_TYPE_COUNT; item++) {
+        printf("%d %s: ", item, itemName(item));
+        if (const Recipe *r = recipeFor(item)) {
+            printf("%d %d %d\n", r->machine, r->in[0], r->in[1]);
+            continue;
+        }
+        for (uint8_t tile = 0; tile < MAP_TILE_COUNT; tile++) {
+            if (mapTileOre(tile) == item) {
+                printf("ore %d\n", tile);
+            }
+        }
+    }
+}
+
 int main(int argc, char **argv) {
+    if (argc == 2 && !strcmp(argv[1], "recipes")) {
+        printRecipes();
+        return 0;
+    }
     for (int i = 1; i < argc; i++) {
         FILE *f = fopen(argv[i], "rb");
         if (!f) {

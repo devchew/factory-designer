@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Tests that run on the PC: the level files and their reader, the SD card reader on card images, the recipes, the time a factory takes,
+# Tests that run on the PC: the level files and their reader, the web editor's, the SD card reader on card images, the recipes, the time a factory takes,
 # the levels won by the factories of tests/factories, and the saves.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 require_cli
 require_python
+command -v node >/dev/null || { echo "error: Node.js not found. The web editor is tested with it (nodejs.org)." >&2; exit 1; }
 
 "$PYTHON" "$ROOT/scripts/levels.py" check
 
@@ -27,6 +28,7 @@ build_game_test() { # NAME SOURCE
 }
 build_game_test level_test "$ROOT/tests/level/level_test.cpp"
 "$PYTHON" "$ROOT/tests/level/run.py" "$WORK/level_test" "$WORK"
+node "$ROOT/tests/editor/editor_test.js"
 build_game_test sim_test "$ROOT/tests/sim/sim_test.cpp"
 "$WORK/sim_test" "$ROOT/tests/levels/good/SIM.TXT"
 build_game_test recipe_test "$ROOT/tests/sim/recipe_test.cpp"

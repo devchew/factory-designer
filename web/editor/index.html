@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factory Designer: level editor</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<header>
+  <h1>Level editor</h1>
+  <label class="file"><input id="file" size="8" maxlength="8" spellcheck="false" autocomplete="off" aria-label="File name">.TXT</label>
+  <button id="new">New</button>
+  <button id="open">Open…</button>
+  <select id="levels" aria-label="Open a level of the game"><option value="">Game's levels…</option></select>
+  <input id="pick" type="file" accept=".txt,.TXT,text/plain" hidden>
+  <button id="undo" title="Ctrl+Z">Undo</button>
+  <button id="redo" title="Ctrl+Shift+Z">Redo</button>
+  <span class="grow"></span>
+  <button id="save">Save file</button>
+  <button id="play" class="primary">Play it</button>
+</header>
+<button id="verdict" aria-live="polite"></button>
+<ul id="hints"></ul>
+
+<main>
+  <div>
+    <section>
+      <div id="tiles" class="tiles" role="group" aria-label="What to paint"></div>
+      <canvas id="map" tabindex="0" aria-label="The map. Arrows move, Space paints."></canvas>
+      <p id="nomap">The file has no map. <button id="addmap">Add one</button></p>
+      <div class="row">
+        <label>Width <input id="width" type="number" min="8" max="32"></label>
+        <label>Height <input id="height" type="number" min="6" max="30"></label>
+        <output id="size"></output>
+      </div>
+      <p class="note">Drag to paint, right button for earth. The console shows 8 x 6 cells at a time.</p>
+    </section>
+    <section>
+      <h2>The file</h2>
+      <div class="text"><pre id="numbers" aria-hidden="true"></pre><textarea id="text" wrap="off" spellcheck="false" aria-label="The level file"></textarea></div>
+      <p class="note">It goes on the SD card, in the folder <code>FACTORY</code>. You can also write here; <code>;</code> starts a comment.</p>
+    </section>
+  </div>
+
+  <div>
+    <section>
+      <h2>Briefing</h2>
+      <label class="field">Name <output id="namecount"></output><input id="name" maxlength="18" autocomplete="off"></label>
+      <label class="field">Text <output id="textcount"></output><textarea id="brief" rows="3"></textarea></label>
+      <pre id="wrapped" title="As on the console"></pre>
+    </section>
+    <section>
+      <h2>Order</h2>
+      <div id="needs"></div>
+      <button id="addneed">Add an item</button>
+    </section>
+    <section>
+      <h2>Limits</h2>
+      <table class="limits">
+        <thead><tr><th></th><th>3</th><th>2</th><th>1</th></tr></thead>
+        <tbody>
+          <tr id="time"><th>Stars: seconds, at most</th></tr>
+          <tr id="cost"><th>Coins: $, at most</th></tr>
+        </tbody>
+      </table>
+      <p class="note">Play your level first, then set these a little above your best time and your best cost.</p>
+    </section>
+    <section>
+      <h2>Machines</h2>
+      <table id="machines"><thead><tr><th>Allowed</th><th>Place in the bar</th><th>Price, $</th></tr></thead><tbody></tbody></table>
+    </section>
+  </div>
+</main>
+
+<div id="game" hidden>
+  <div class="bar"><span id="gamenote"></span><button id="close">Back to the editor</button></div>
+  <iframe id="frame" title="The game in the emulator"></iframe>
+</div>
+
+<noscript>The editor needs JavaScript.</noscript>
+<script src="data.js"></script>
+<script src="level.js"></script>
+<script src="editor.js"></script>
+</body>
+</html>

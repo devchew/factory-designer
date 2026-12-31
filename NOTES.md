@@ -2,7 +2,7 @@
 
 What came up while building the stages of [PLAN.md](PLAN.md) and is not settled there. Remove what is done.
 
-## After stage 8 (first levels)
+## After stage 9 (level editor)
 
 ### Not tried
 
@@ -16,6 +16,16 @@ What came up while building the stages of [PLAN.md](PLAN.md) and is not settled 
   Whether its emulator fills the card from it is not known. The old `Factory Designer.chg` probably stays beside it on the
   console: remove it by hand.
 - **The six levels by a person.** A script has built and run two factories in each; how hard they are to a new player is not known.
+
+### Level editor
+
+- Tried in Chrome only, and with a finger not at all: the map takes the touch, so the page scrolls beside it.
+- *Play it* uses functions inside the emulator's page (`ready`, `FS`, `addToSd`): try it again when `EMU_VERSION` changes. If they are
+  gone, it says so and the file can still be saved.
+- The emulator empties its card in the browser after every deploy, with the players' own levels: GitHub Pages gives `sdcard.zip` a
+  new date each time. The editor and the README warn; a link from the editor to a list of one's own levels would be better.
+- Nothing in the game or the emulator's page links to the editor: the README does.
+- It checks that the ores and machines for an order are there, not that there is a way for the belts between the rocks.
 
 ### Saving
 

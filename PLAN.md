@@ -274,7 +274,10 @@ One branch and one PR each. Every stage builds, runs and can be played.
   stars and one coin, the cheap ones three coins and one or two stars. All twelve were also built by key presses in the web
   emulator, with the same times and costs. The limits leave a little room over these; no person has played the levels yet. The
   prices and times of the new machines stay. The first machine placed now faces up, to the ramps. Flash 47,264 B, RAM 16,780 B.
-- [ ] **9. Level editor.** *Done when:* a level made in the browser passes the checker and plays from the card.
+- [x] **9. Level editor.** *Done when:* a level made in the browser passes the checker and plays from the card.
+  *Result:* a level made with mouse and keys in a headless Chrome was saved and passed `levels.py check`; another was put on the web
+  emulator's card with *Play it* and played to three stars. The editor's reader gives the same answers as the game's on the 13 good, 64
+  bad and 3000 random files. It works on the text of the file, so comments stay. The program is the same as after stage 8.
 
 ### First levels
 

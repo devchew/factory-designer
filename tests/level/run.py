@@ -1,4 +1,4 @@
-"""Runs level_test and the checker of scripts/levels.py on the same files: both must say the same.
+"""Runs level_test, the checker of scripts/levels.py and the reader of the web editor on the same files: all must say the same.
   run.py LEVEL_TEST WORK_FOLDER"""
 import random
 import subprocess
@@ -27,6 +27,19 @@ def game(paths):
     return r.stdout.split("\n")[:-1]
 
 
+def editor(*args):
+    r = subprocess.run(["node", str(root / "tests/level/editor_check.js"), *args], capture_output=True, text=True, timeout=100)
+    if r.returncode:
+        sys.exit(f"editor_check.js: {r.returncode}\n{r.stderr}")
+    return r.stdout.split("\n")[:-1]
+
+
+def editor_reads(paths):
+    listed = work / "list"
+    listed.write_text("\n".join(map(str, paths)))
+    return editor(str(listed))
+
+
 ITEMS = {name: n for n, name in enumerate(levels.ITEMS, 1)}  # as in Items.h
 MACHINES = {"belt": 1, "drill": 2, "smelter": 3, "crusher": 5, "splitter": 6, "roller": 7, "assembler": 8, "jeweller": 9}  # as in Entity.h
 PRICES = {"belt": 3, "drill": 25, "smelter": 60, "crusher": 80, "splitter": 20,
@@ -53,12 +66,15 @@ def checker(data):
 
 
 def compare(what, paths):
-    for path, got in zip(paths, game(paths), strict=True):
+    for path, got, web in zip(paths, game(paths), editor_reads(paths), strict=True):
         want = checker(path.read_bytes())
-        if got != want:
-            fail(f"{what} {path.name}\n  game     {got}\n  checker  {want}\n  {path.read_bytes()!r}")
+        if not got == want == web:
+            fail(f"{what} {path.name}\n  game     {got}\n  checker  {want}\n  editor   {web}\n  {path.read_bytes()!r}")
 
 
+work.mkdir()
+if game(["recipes"]) != editor("recipes"):
+    fail(f"recipes\n  game    {game(['recipes'])}\n  editor  {editor('recipes')}")
 good = sorted((root / "levels").glob("*.TXT")) + sorted((root / "tests/levels/good").glob("*.TXT"))
 for path, got in zip(good, game(good), strict=True):
     if not got.startswith("|"):
@@ -70,8 +86,10 @@ want = {line.split()[0]: line.split(" ", 2)[1:] for line in lines if line and li
 bad = sorted((root / "tests/levels/bad").glob("*.TXT"))
 if {p.stem for p in bad} != set(want):
     fail(f"bad.txt and bad/ differ: {sorted({p.stem for p in bad} ^ set(want))}")
-for path in bad:
+for path, web in zip(bad, editor_reads(bad), strict=True):
     line, message = want[path.stem]
+    if web != f"{line}|{message}":
+        fail(f"editor, {path.name}: {web}, not {line}|{message}")
     if checker(path.read_bytes()) != f"{line}|{message}":
         fail(f"checker, {path.name}: {checker(path.read_bytes())}, not {line}|{message}")
 in_game = [p for p in bad if want[p.stem][0] != "0"]  # the size is checked by Card.cpp: tests/card
@@ -81,7 +99,6 @@ for path, got in zip(in_game, game(in_game), strict=True):
 
 # Right files with something broken at random: whatever it is, the two must agree on it.
 random.seed(5)
-work.mkdir()
 WORDS = [b" ", b"\n", b"\r\n", b"\t", b";", b"\0", b"\xc5", b"0", b"9", b"99", b"B", b"R", b"BBBBBB", b"BBBRRR", b".", b"w", b"map",
          b"name x", b"text " + b"word " * 9, b"need coal 5", b"use", b"belt", b"price drill 7", b"a" * 30, b" " * 130, b"-"]
 sources = [p.read_bytes() for p in good * 20 + in_game]

@@ -3,7 +3,7 @@
 #include "../entities/Entity.h"
 
 // The level being played, and the reader of the text files it comes from (PLAN.md, section 5). Nothing here knows the
-// card or the screen: tests/level builds it on a PC. scripts/levels.py checks the same rules: change both together.
+// card or the screen: tests/level builds it on a PC. scripts/levels.py and web/editor/level.js have the same rules: change all three together.
 
 #define LEVEL_ORDERS 3 // at most
 #define LEVEL_NAME_CHARS 18
