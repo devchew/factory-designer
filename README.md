@@ -1,38 +1,62 @@
 # Factory Designer
 
-A game for the [CHGame](https://github.com/bateske/CHGame) handheld (CH32X035 RISC-V, 128x128 LCD).
-It grew out of a Diamond Mine clone and is being turned into a game of factory challenges: see [PLAN.md](PLAN.md), and [NOTES.md](NOTES.md) for what is still open.
-The levels are text files on the SD card: a new one can be played without building the game again.
+A factory puzzle game for the [CHGame](https://github.com/bateske/CHGame) handheld (CH32X035 RISC-V, 128x128 LCD).
+Each level gives you a map, some machines and an order. Design a factory, start it, and get rated on how fast it delivers
+and how little it costs.
+
+**[Play it in the browser](https://devchew.github.io/factory-designer/)** ([keys](#emulator-controls-web-version)), or [build it](#prerequisites) for the console.
+The levels are text files on the SD card, so you can [make your own](#levels-and-the-sd-card) without building the game again.
 
 ## How to play
 
-Each level gives a map, the machines you may use and an order. Design a factory while the time stands still, start it, and
-get rated: up to three stars for how fast it fills the order, and up to three coins for how little it costs.
+1. **Pick a level.** START on the title screen lists the levels on the card. The briefing says what is ordered.
+2. **Build.** The time stands still. Put drills on ore and lead belts to the ramps of the loading bay, at the top. Most orders need
+   machines in between.
+3. **Start the factory** with SELECT. Now you can only watch, at x1, x2 or x4. SELECT stops it: the belts and machines are emptied, the
+   factory stays, and you can change it.
+4. **Get rated** when the order is complete: up to three stars for the time and up to three coins for the cost. The two seldom
+   come from the same factory. The best of each is kept, so go for them one at a time.
 
-Drills mine the ore under them (coal, iron, copper, silver, diamonds), belts carry it to a ramp of the loading bay at
-the top. A smelter turns ore into bars, silver must go through a crusher first, and a splitter shares one belt out to its
-left and right. A roller turns copper bars into wire. An assembler makes a motor from an iron bar and wire, a circuit from a
-silver bar and wire, and a robot from a circuit and a motor; a jeweller makes a ring from a silver bar and a diamond. These two
-take items from the back and both sides. An item a machine has no use for blocks its belt.
+Good to know:
 
-The bay takes everything it gets; what is not ordered, or is over the order, vanishes. Nothing can be built
-on rocks. The map scrolls both ways, up to the fence around it.
+- There is no limit on how many machines you build. The cost is what stands when the order is complete: taking a machine down gives
+  its full price back.
+- The clock counts the game's time. The same factory always takes the same time, at any speed.
+- The ramps take everything. What is not ordered, or is over the order, vanishes.
+- An item that a machine has no use for blocks its belt.
+- Belts can join: one takes items from its back and from both sides.
+- Nothing can be built on rocks. The map may be larger than the screen: it scrolls, up to the fence around it.
 
-Machines have a price and there is no limit on how many you build. The cost is what stands when the order is complete:
-taking a machine down gives its full price back. While the factory runs you can only watch it. Stopping it empties the
-belts and machines and sets the clock to zero; the factory stays. The clock counts the game's time, so running at x2 or x4
-does not change the rating, and the same factory always takes the same time.
+### Machines
 
-The game starts on a title screen, with a small factory at work behind it. START lists the levels on the SD card. Opening
-one shows its briefing, then you build. The recipe book (SELECT in the briefing, or *Recipes* in the menu) shows which machine
-makes each item and from what: A opens an ingredient's own page, down to the raw ore, and B goes back. A level file with a mistake stays in the list, and opening it tells the line and what
-is wrong. When the order is complete: A opens the next level, B goes back to improve the factory, SELECT lists the levels.
+| Machine | Makes | Takes items from | Price | Time |
+|---|---|---|---|---|
+| Belt | | back and sides | $3 | 2 items a second |
+| Splitter | shares one belt out to its left and right | back | $20 | |
+| Drill | the ore under it: coal, iron, copper, silver, diamonds | | $25 | 2 s |
+| Smelter | iron ore → iron bar, copper ore → copper bar, crushed silver → silver bar | back | $60 | 2.5 s |
+| Crusher | silver ore → crushed silver | back | $80 | 2 s |
+| Roller | copper bar → wire | back | $70 | 2 s |
+| Assembler | iron bar + wire → motor, silver bar + wire → circuit, circuit + motor → robot | back and sides | $120 | 3 s |
+| Jeweller | silver bar + diamond → ring | back and sides | $150 | 4 s |
 
-The game saves by itself, in the console's flash: the settings, the best stars and coins of the last 18 levels completed, and
-one factory. It does so when the factory starts, when an order is complete, on leaving a level or closing the menu, and once a
-minute, so switching off while building loses a minute at most. The list of levels shows the ratings, and an icon on the level
-the saved factory is in. The first machine built in another level asks before it takes that factory's place. A level whose
-file has been changed counts as a new one: it has no rating and does not get its old factory back.
+A level can set other prices. The recipe book in the game (SELECT in the briefing, or *Recipes* in the menu) has all this too: A opens
+an ingredient's own page, down to the raw ore, and B goes back.
+
+### Levels
+
+| # | Name | Order | What is new |
+|---|---|---|---|
+| 1 | First coal | 20 coal | drills, belts |
+| 2 | Iron bars | 15 iron bars | the smelter |
+| 3 | Around the rocks | 15 coal, 10 iron bars | rocks, two orders at once |
+| 4 | Silver | 12 silver bars | the crusher, a wide map |
+| 5 | Motors | 10 motors | roller and assembler |
+| 6 | Grand order | 10 rings, 6 robots | everything, on a large map |
+
+All of them are open from the start. If you are stuck, `tests/factories/` has a fast and a cheap factory for each: spoilers!
+
+### Controls
 
 | Button | Building | Running | In the menu / a message |
 |---|---|---|---|
@@ -42,18 +66,57 @@ file has been changed counts as a new one: it has no rating and does not get its
 | B | rotate the machine under the cursor; on an empty cell, the next machine | next speed: x1, x2, x4 | close |
 | hold B + left / right | scroll through the machines | | |
 | SELECT | start the factory | stop it | |
-| START | open the menu: *Resume*, *Recipes*, *Briefing*, *Clear factory* (A twice), *Levels*, *Alt mode*, *Swap A/B*, *Sound*, *Music* | the same; the factory waits | close the menu |
+| START | open the menu | the same; the factory waits | close the menu |
 
-*Swap A/B* turns A and B round everywhere: B places and picks, A rotates and closes.
+After an order: A opens the next level, B goes back to improve the factory, SELECT lists the levels.
 
-*Sound* turns all sound on or off; *Music* only the tune in the background.
+The menu has *Resume*, *Recipes*, *Briefing*, *Clear factory* (A twice), *Levels*, and the settings:
 
-*Alt mode* shows what the machines are doing: a green bar along the bottom of a
-drill or a machine that makes something for the item in the works, and a red dot in the corner of one whose output is stuck
-(nowhere to put its item).
+- *Alt mode* shows what the machines are doing: a green bar along the bottom for the item in the works, and a red dot in the corner of
+  one whose output is stuck.
+- *Swap A/B* turns A and B round everywhere: B places and picks, A rotates and closes.
+- *Sound* turns all sound on or off; *Music* only the tune in the background.
 
-The game code is in `FactoryDesigner/src/`: `level/` (what a level asks for, the reader of the level files, the SD card), `game/` (building and running, the clock, deliveries and ratings, saves, items, sounds), `map/` (the map, its view and the fence), `entities/`
-(drill, conveyor, splitter, ramp; the machines with recipes share `EntityProcessor`), `gfx/` (packed sprites) and `ui/` (title screen, cursor and bottom bars, messages, menu, result, list of levels, briefing, recipe book).
+### Saving
+
+The game saves by itself, in the console's flash: the settings, the best stars and coins of the last 18 levels completed, and
+**one** factory. It does so when the factory starts, when an order is complete, on leaving a level or closing the menu, and once a
+minute. The list of levels shows the ratings, and an icon on the level the saved factory is in. The first machine built in another
+level asks before it takes that factory's place. A level whose file has been changed counts as a new one.
+
+## Levels and the SD card
+
+A console needs a FAT16 or FAT32 card (not exFAT) with the files of `levels/` in a folder `FACTORY`. File names are 1 to 8 of
+`A-Z 0-9 _ -` and `.TXT`; the game lists the first 32 by name.
+
+A level is a text file, such as this one:
+
+```
+name  First coal
+text  Put a drill on coal and lead a belt up to an orange ramp. More drills are faster.
+need  coal 20            ; up to three of these
+use   belt drill         ; the machines allowed
+time  20 30 45           ; seconds for 3, 2 and 1 stars
+cost  32 70 110          ; $ for 3, 2 and 1 coins
+map
+.BBBBBB.
+.BBBRRR.
+........
+.....c..
+.c......
+...c....
+```
+
+On the map `.` is earth, `s` rock, `c` coal, `i` iron, `p` copper, `v` silver and `d` diamonds; `BBBBBB` over `BBBRRR` is the loading bay
+with its three ramps, always in the top two rows. [PLAN.md](PLAN.md#5-level-files) has all the rules and names. A file with a mistake stays in the
+list, and opening it tells the line and what is wrong.
+
+`python3 scripts/levels.py check` checks the levels by the game's own rules; a build with a bad level stops. Another
+folder can be given: `check FOLDER`, `card OUT.zip FOLDER`.
+
+The emulators get the same files from `scripts/levels.py`: the VS Code one from the `.chgame`, the web one from
+`sdcard.zip` beside the page. They add files to the card they keep, and replace them, but the VS Code one never deletes
+any: after removing or renaming a level, empty its card.
 
 ## Prerequisites
 
@@ -80,7 +143,7 @@ and generates the IntelliSense config (see below).
 ```bash
 bash scripts/build.sh          # compile for Rev1 -> build/FactoryDesigner.ino.bin (.hex/.elf/.chg)
 bash scripts/build.sh rev0     # compile for the legacy Rev0 board
-bash scripts/test.sh           # tests on the PC: the level files and their reader, the SD card, the recipes, the time a factory takes, the saves
+bash scripts/test.sh           # tests on the PC: the level files and their reader, the SD card, the recipes, the levels won, the saves
 ```
 
 The Rev1 build also makes `build/FactoryDesigner.chgame`: the program together with the levels for its SD card.
@@ -91,21 +154,27 @@ In the Arduino IDE it is a setting in the *Tools* menu.
 VS Code: **Ctrl+Shift+B** (**Cmd+Shift+B** on macOS) builds. The sprite and scene headers the
 build uses are written by the CHGame UI Designer extension when you save (see [Sprites](#sprites)).
 
-## Levels and the SD card
+## The code
 
-The levels are text files, `levels/*.TXT`; [PLAN.md](PLAN.md#5-level-files) describes the format. On the card they go in a
-folder `FACTORY`, so a console needs a FAT16 or FAT32 card (not exFAT) with `levels/*.TXT` copied into `FACTORY/`.
-File names are 1 to 8 of `A-Z 0-9 _ -` and `.TXT`; the game lists the first 32 by name.
+What is planned is in [PLAN.md](PLAN.md), what is still open in [NOTES.md](NOTES.md). The game is in `FactoryDesigner/src/`:
 
-`python3 scripts/levels.py check` checks them by the game's own rules and names the line of a mistake; a build with a bad
-level stops. Another folder can be given: `check FOLDER`, `card OUT.zip FOLDER`. The rules are written twice, in
-`FactoryDesigner/src/level/Level.cpp` and `scripts/levels.py`. The tests hold them together: both read `tests/levels/good`,
-`tests/levels/bad` (with what is wrong in `bad.txt`) and thousands of files broken at random, and must say the same.
-`SMALL`, `WIDE` and `TALL` in `tests/levels/good` are maps for trying out the scrolling.
+| Folder | What |
+|---|---|
+| `level/` | what a level asks for, the reader of the level files, the SD card |
+| `game/` | building and running, the clock, deliveries and ratings, saves, items, sounds |
+| `map/` | the map, its view and the fence |
+| `entities/` | drill, conveyor, splitter, ramp; the machines with recipes share `EntityProcessor` |
+| `ui/` | title screen, cursor and bottom bars, messages, menu, result, list of levels, briefing, recipe book |
+| `gfx/`, `audio/` | packed sprites; music and effects |
 
-The emulators get the same files from `scripts/levels.py`: the VS Code one from the `.chgame`, the web one from
-`sdcard.zip` beside the page. They add files to the card they keep, and replace them, but the VS Code one never deletes
-any: after removing or renaming a level, empty its card.
+`scripts/test.sh` runs the real sources on the PC:
+
+- **The level files.** Their rules are written twice, in `src/level/Level.cpp` and `scripts/levels.py`. Both read `tests/levels/good`,
+  `tests/levels/bad` (with what is wrong in `bad.txt`) and thousands of files broken at random, and must say the same.
+  `SMALL`, `WIDE` and `TALL` in `tests/levels/good` are maps for trying out the scrolling.
+- **The levels themselves.** `tests/factories` has two factories for each, drawn in text: `01-FAST.TXT` must get three stars and
+  `01-CHEAP.TXT` three coins. A new level needs both, and so do new limits, prices or times. `tests/sim/factory_test.cpp` describes the format.
+- **The machines**: every recipe from every side, and the same time for the same factory. **The saves** and **the SD card**, on card images.
 
 ## VS Code extensions
 

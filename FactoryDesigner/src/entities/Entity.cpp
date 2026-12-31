@@ -73,7 +73,7 @@ void initEntities() {
             }
         }
     }
-    lastPlaced = -1; // the player's first entity does not face like a ramp
+    lastPlaced = -1; // a new map, whose cells have nothing to do with the last one
     entityTicks = 0;
 }
 
@@ -133,8 +133,8 @@ bool placeEntity(int x, int y, uint8_t entityType, uint8_t direction) {
     if (!mapHas(x, y) || !canPlaceEntity(getTileAt(x, y), entityType)) {
         return false;
     }
-    if (direction == DIRECTION_FROM_LAST) { // the way the last placed entity faces, or right
-        direction = lastPlaced >= 0 ? entities[lastPlaced].direction : 1;
+    if (direction == DIRECTION_FROM_LAST) { // the way the last placed entity faces, or up, to the ramps
+        direction = lastPlaced >= 0 ? entities[lastPlaced].direction : 0;
     }
     lastPlaced = mapCell(x, y);
     Entity &e = entities[lastPlaced];

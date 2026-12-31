@@ -2,7 +2,7 @@
 
 What came up while building the stages of [PLAN.md](PLAN.md) and is not settled there. Remove what is done.
 
-## After stage 7 (new machines, recipe book)
+## After stage 8 (first levels)
 
 ### Not tried
 
@@ -15,7 +15,7 @@ What came up while building the stages of [PLAN.md](PLAN.md) and is not settled 
 - **rpiconsole.** The VS Code task now sends `Factory Designer.chgame`, the program with its levels, but has not been run.
   Whether its emulator fills the card from it is not known. The old `Factory Designer.chg` probably stays beside it on the
   console: remove it by hand.
-- **Levels 2 and 3** open, but have not been played to the end.
+- **The six levels by a person.** A script has built and run two factories in each; how hard they are to a new player is not known.
 
 ### Saving
 
@@ -32,14 +32,16 @@ What came up while building the stages of [PLAN.md](PLAN.md) and is not settled 
 - The speed of a full map at x4 was measured in stage 4, without the new machines. Many assemblers waiting for their second item,
   with jammed belts on all sides, may be slower than the worst case then. Ratings do not depend on it.
 - The menu fills the screen from top to bottom: a tenth row would have to scroll.
-- The prices (70, 120, 150) and times (2 s, 3 s, 4 s) of roller, assembler and jeweller are guesses, to be set with the levels.
 
-### For stage 8 (first levels)
+### Levels
 
-- Level 1 is too easy: one drill and two belts give three stars and three coins at once (0:23, $31, with limits of 30 s and
-  $40). There is no choice between speed and cost in it.
-- The first machine placed faces right, not up to the ramp. In the first level a new player has to rotate the drill or lead
-  the belt round; the briefing does not tell.
+- The limits for three stars and three coins are a little over the best factories found by hand (`tests/factories`), which are not
+  proven to be the best. Tighten them if they turn out too easy.
+- A splitter right beside two machines sorts: what one has no use for goes to the other. One smelter can then serve iron and copper.
+  Tried once in level 5: it jams after 4 motors, when one metal gets ahead, and with its belts it would save next to nothing.
+- Smelter, crusher and roller take items from the back only. A belt that turns right before one is easily forgotten: then the
+  machine stands still, and nothing says why.
+- A web browser or the VS Code emulator that has the old levels gets the new ones in their place: the names 01-03 are the same.
 
 ### Room left
 

@@ -1,16 +1,14 @@
-; The first level: a drill, a line of belts, start.
+; The whole map is on the screen. One drill is the cheapest, all three the fastest.
 name  First coal
-text  Put a drill on coal and lead a belt to an orange ramp.
-need  coal 10
+text  Put a drill on coal and lead a belt up to an orange ramp. More drills are faster.
+need  coal 20
 use   belt drill
-time  30 45 60
-cost  40 60 90
+time  20 30 45
+cost  32 70 110
 map
-..BBBBBB..
-..BBBRRR..
-..........
-....c.....
-..........
-.......c..
-.c........
-..........
+.BBBBBB.
+.BBBRRR.
+........
+.....c..
+.c......
+...c....

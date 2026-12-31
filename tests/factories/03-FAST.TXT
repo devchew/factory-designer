@@ -1,0 +1,7 @@
+; The new lines join the old ones, the iron past its smelter.
+.  .  .  .  >  >  ^  .  ^  .  .  .
+.  .  .  .  ^  .  .  .  ^  .  .  .
+.  D> >  >  ^  .  .  >  ^  S< D< .
+.  .  S^ .  .  .  .  ^  .  .  .  .
+.  D> ^  .  .  .  .  ^  .  .  Dv .
+.  .  .  .  .  .  .  ^  <  <  <  .

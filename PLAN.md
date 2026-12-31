@@ -34,7 +34,7 @@ fast it delivers and how little it costs.
 | Static RAM | 18,416 B | 16,780 B | about 17 KB |
 | Save record | 244 B, one record | 240 B | 240 B |
 
-- Stages 8 and 9 need next to no flash: levels are on the card, and the editor is a web page.
+- Stage 9 needs no flash: the editor is a web page.
 - The card library `CHSd` **only reads**, so ratings and the factory stay in the console's flash.
 - Every PR states flash and RAM from the build output.
 
@@ -131,7 +131,7 @@ A window over the game, opened from the menu or the briefing; the game is paused
 - New items: wire, motor, circuit, ring, robot. Coal is only ever ordered.
 - At most two ingredients. `EntityProcessor` already does this (`RECIPES`, `PROCESSOR_IO_TWO`): the new machines are table
   entries and sprites, not new logic.
-- Prices of the new machines are a first guess. A level can override any price.
+- A level can override any price.
 
 ## 5. Level files
 
@@ -215,6 +215,7 @@ map
 - `scripts/levels.py`: checks every level, then packs `sdcard.zip` (web) and a `.chgame` cart with the program and its card files (VS Code).
 - **Web:** `scripts/web.sh` puts `sdcard.zip` beside the page; the emulator fills its card from it.
 - **VS Code:** `rom_path` in `chgame.ini` points at the cart.
+- `tests/factories/NN-FAST.TXT`, `NN-CHEAP.TXT`: factories that get three stars and three coins; `scripts/test.sh` runs them.
 - `scripts/test.sh`: builds the parser on the PC and runs it on `tests/levels/good` and `tests/levels/bad`. The Python checker
   and the browser editor run on the same files, so all three agree.
 - **Level editor** (`web/editor/`): one static page, published with the game. Paint the map, fill in the rest, see errors,
@@ -267,8 +268,12 @@ One branch and one PR each. Every stage builds, runs and can be played.
   the web emulator motors and rings were made and delivered, and the book was gone through from the robot to copper ore and back.
   Facing down is facing up mirrored, as with the crusher, so there is no third drawing. No level uses the new machines until
   stage 8; `tests/levels/good/NEW.TXT` has them all. Flash 47,264 B, RAM 16,780 B.
-- [ ] **8. First levels.** The six below, thresholds set from real play, README rewritten.
+- [x] **8. First levels.** The six below, thresholds set from real play, README rewritten.
   *Done when:* each can be finished and three stars and three coins are both possible.
+  *Result:* `tests/factories` has a fast and a cheap factory for each level, and `scripts/test.sh` runs them: the fast ones get three
+  stars and one coin, the cheap ones three coins and one or two stars. All twelve were also built by key presses in the web
+  emulator, with the same times and costs. The limits leave a little room over these; no person has played the levels yet. The
+  prices and times of the new machines stay. The first machine placed now faces up, to the ramps. Flash 47,264 B, RAM 16,780 B.
 - [ ] **9. Level editor.** *Done when:* a level made in the browser passes the checker and plays from the card.
 
 ### First levels

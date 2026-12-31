@@ -1,0 +1,5 @@
+; All three drills; two share a belt.
+.  .  .  .  ^  ^  .  .
+.  .  .  .  ^  D^ .  .
+.  D> >  >  ^  .  .  .
+.  .  .  D> ^  .  .  .

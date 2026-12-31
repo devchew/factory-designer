@@ -1,16 +1,16 @@
 name  Around the rocks
-text  Two orders at once. Nothing can stand on a rock.
+text  Two orders at once. Nothing can stand on a rock. Belts can join.
 need  coal 15
 need  iron_bar 10
-use   belt drill smelter splitter
-time  45 70 100
-cost  180 260 360
+use   belt drill smelter
+time  30 40 55
+cost  150 220 300
 map
 ...BBBBBB...
 ...BBBRRR...
 ............
-..ss....ss..
-.c.s.ss.s.i.
-...s....s...
-.c.ss..ss.i.
-............
+.sss.sss.ss.
+.c...s....i.
+...s.ss.s...
+.i.s.....sc.
+.s....s.....

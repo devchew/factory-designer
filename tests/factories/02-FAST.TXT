@@ -1,0 +1,6 @@
+; A smelter for each drill.
+.  .  .  ^  ^  ^  S< <
+.  .  .  ^  ^  ^  .  D^
+.  D> S> ^  S^ ^  <  .
+.  .  .  .  D^ .  S^ .
+.  .  .  .  .  .  D^ .
