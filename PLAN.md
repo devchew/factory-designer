@@ -304,7 +304,7 @@ Drawn from scratch in the present style. The licence of the pack in `Assets/` fo
 |---|---|
 | `CHSd` has, by its README, never read a real card, and there is no console to test on | Trial in stage 2, in emulators only. Reading on real hardware stays **unverified** until someone runs it |
 | The VS Code emulator may not take card files from a cart | The same emulator core does so on the web page (stage 2). It never deletes old files from its card |
-| The task that copies the game to rpiconsole sends only the `.chg`, without the levels | Done: it sends the `.chgame`, which the console's list of formats has. **Not tried** on it yet |
+| The task that copies the game to rpiconsole sends only the `.chg`, without the levels | Done: it sends the `.chgame`, and the console's emulator core reads the levels from it |
 | x4 on a full map may be too slow | Measured in stage 4 in the emulator: it keeps up. To be tried on hardware when possible |
 | Flash or RAM runs out | Numbers in every PR; first to go: `robot`, then the title scene |
 | Best cost and best time can come from different factories | Intended: two separate challenges |

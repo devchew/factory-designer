@@ -12,9 +12,8 @@ What came up while building the stages of [PLAN.md](PLAN.md) and is not settled 
 - **The emulator panel in VS Code** with the levels from the `.chgame`.
 - **No card and an exFAT card on the screen itself.** The reader's answers are tested on the PC; the web emulator always
   has a good card in.
-- **rpiconsole.** The VS Code task now sends `Factory Designer.chgame`, the program with its levels, but has not been run.
-  Whether its emulator fills the card from it is not known. The old `Factory Designer.chg` probably stays beside it on the
-  console: remove it by hand.
+- **rpiconsole with a gamepad.** The `.chgame` is on it, and its emulator core, run there by a script, fills the card from it and
+  lists the levels; nobody has played it there. The core swaps START and SELECT: the pad's Select is the game's START.
 - **The six levels by a person.** A script has built and run two factories in each; how hard they are to a new player is not known.
 
 ### Level editor
