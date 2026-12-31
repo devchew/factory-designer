@@ -88,23 +88,7 @@ void updateShop() {
     }
 }
 
-// Names, prices and the header are in the built-in 5x7 font (y = the top of the glyphs);
-// the details under the names stay in the game's small font.
-static void bigText(int x, int y, const char *s, uint8_t c) {
-    const GFXfont *gameFont = gfx_font();
-    gfx_setFont(nullptr);
-    gfx_text(x, y, s, c);
-    gfx_setFont(gameFont);
-}
-
-static int bigTextWidth(const char *s) {
-    const GFXfont *gameFont = gfx_font();
-    gfx_setFont(nullptr);
-    int w = gfx_textWidth(s);
-    gfx_setFont(gameFont);
-    return w;
-}
-
+// Names, prices and the header are in the big font; the details under the names stay in the game's small one.
 static void drawRow(uint8_t r) {
     int y = SHOP_TOP + (r - firstRow) * SHOP_ROW_H;
     bool selected = r == row;
@@ -188,18 +172,7 @@ void drawShop() {
     for (uint8_t r = firstRow; r < SHOP_ROWS && r < firstRow + SHOP_VISIBLE; r++) {
         drawRow(r);
     }
-    // more rows above / below: small arrows on the right edge
-    if (firstRow > 0) {
-        gfx_pixel(124, SHOP_TOP, C_GOLD);
-        gfx_hline(123, SHOP_TOP + 1, 3, C_GOLD);
-        gfx_hline(122, SHOP_TOP + 2, 5, C_GOLD);
-    }
-    if (firstRow + SHOP_VISIBLE < SHOP_ROWS) {
-        int y = SHOP_TOP + SHOP_VISIBLE * SHOP_ROW_H - 5;
-        gfx_hline(122, y, 5, C_GOLD);
-        gfx_hline(123, y + 1, 3, C_GOLD);
-        gfx_pixel(124, y + 2, C_GOLD);
-    }
+    drawListArrows(SHOP_TOP, SHOP_VISIBLE * SHOP_ROW_H, firstRow > 0, firstRow + SHOP_VISIBLE < SHOP_ROWS);
 
     gfx_fillRect(0, 116, 128, 12, C_STONE);
     drawButton(Button::Do, 1, 117);

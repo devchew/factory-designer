@@ -80,6 +80,12 @@ require_rosetta() {
   fi
 }
 
+# Python 3, for the scripts written in it.
+PYTHON="$(command -v python3 || command -v python || true)"
+require_python() {
+  [ -n "$PYTHON" ] || { echo "error: python 3 not found" >&2; exit 1; }
+}
+
 # fqbn_for <rev1|rev0>
 fqbn_for() {
   case "${1:-rev1}" in

@@ -40,6 +40,8 @@ rm -rf "$SITE_DIR"
 mkdir -p "$SITE_DIR"
 cp -R "$(dirname "$EMU_HTML")"/. "$SITE_DIR"/
 cp "$BIN" "$SITE_DIR/$SKETCH_NAME.bin"
+require_python
+"$PYTHON" "$ROOT/scripts/levels.py" card "$SITE_DIR/sdcard.zip" # beside the page: the emulator fills its card from it
 
 # Cache-buster, so browsers fetch the new .bin after each deploy.
 VER="$(sha256_of "$BIN" | cut -c1-12)"
@@ -69,8 +71,6 @@ EOF
 echo "== Site ready: $SITE_DIR =="
 
 if [ "$SERVE" = 1 ]; then
-  PY="$(command -v python3 || command -v python || true)"
-  [ -n "$PY" ] || { echo "error: python not found, cannot serve" >&2; exit 1; }
   echo "== Serving on http://127.0.0.1:8000/ (Ctrl+C to stop) =="
-  cd "$SITE_DIR" && "$PY" -m http.server 8000 --bind 127.0.0.1
+  cd "$SITE_DIR" && "$PYTHON" -m http.server 8000 --bind 127.0.0.1
 fi

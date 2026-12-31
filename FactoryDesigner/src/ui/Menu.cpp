@@ -77,14 +77,6 @@ void updateMenu() {
     sfx(Sfx::Pick); // last: heard when the sound has just come on
 }
 
-// In the built-in 5x7 font (y = the top of the glyphs), like the shop and the messages.
-static void bigText(int x, int y, const char *s, uint8_t c) {
-    const GFXfont *gameFont = gfx_font();
-    gfx_setFont(nullptr);
-    gfx_text(x, y, s, c);
-    gfx_setFont(gameFont);
-}
-
 void drawMenu() {
     if (!open) {
         return;

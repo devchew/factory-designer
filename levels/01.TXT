@@ -1,0 +1,16 @@
+; The first level: a drill, a line of belts, start.
+name  First coal
+text  Put a drill on coal and lead a belt to an orange ramp.
+need  coal 10
+use   belt drill
+time  30 45 60
+cost  40 60 90
+map
+..BBBBBB..
+..BBBRRR..
+..........
+....c.....
+..........
+.......c..
+.c........
+..........

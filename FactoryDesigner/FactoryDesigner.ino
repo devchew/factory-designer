@@ -6,6 +6,7 @@
 #include "src/game/SaveGame.h"
 #include "src/game/Sounds.h"
 #include "src/map/Map.h"
+#include "src/ui/Levels.h"
 #include "src/ui/Title.h"
 #include "src/ui/Ui.h"
 
@@ -34,7 +35,9 @@ void loop() {
     }
     chgame.pollButtons();
 
-    if (titleOpen()) {
+    if (levelsOpen()) { // over the title, which waits
+        updateLevels();
+    } else if (titleOpen()) {
         updateEntities(); // the mine behind the title
         updateTitle();    // START: the game, from the next frame
     } else {
@@ -55,6 +58,12 @@ void loop() {
         return;
     }
     gfx_wait(); // the last frame has gone out: draw the next
+    if (levelsOpen()) {
+        levelsReadCard(); // the card is on the screen's bus: only while no flush runs
+        drawLevels();
+        gfx_flushAsync();
+        return;
+    }
     if (titleOpen()) {
         drawTitle(); // no updateSave: its mine must never land in the save
         gfx_flushAsync();

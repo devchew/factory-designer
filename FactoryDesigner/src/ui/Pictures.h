@@ -18,3 +18,9 @@ void drawButton(Button button, int x, int y);
 #define ICON_COUNT (ENTITY_TYPE_COUNT + 2)
 // `icon`: a machine (ENTITY_*) or ICON_*.
 void drawIcon(uint8_t icon, int x, int y);
+
+// Text in the built-in 5x7 font (y = the top of the glyphs); the game's small font stays the current one.
+void bigText(int x, int y, const char *s, uint8_t c);
+int bigTextWidth(const char *s);
+// Small arrows on the right edge of a list `h` pixels high: there is more above, or below.
+void drawListArrows(int y, int h, bool above, bool below);

@@ -1,4 +1,5 @@
 #include "Title.h"
+#include "Levels.h"
 #include "Pictures.h"
 #include "../../config.h"
 #include "../entities/Entity.h"
@@ -10,7 +11,7 @@
 #define TITLE_ROWS 8        // rows on screen, the whole of it: no hotbar here
 #define TITLE_SCROLL 1      // the map's first row on screen: the loading bay's docks, its roof is cut off
 #define TITLE_MAP_ROWS (TITLE_SCROLL + TITLE_ROWS)
-#define FENCE_Y 101         // below it: land not bought yet, with the START sign on it
+#define FENCE_Y 101         // below it: land not bought yet, with the buttons' sign on it
 #define WARM_UP_FRAMES 1200 // the mine has run this long when it shows, so its belts are full
 
 static bool open = false;
@@ -89,6 +90,8 @@ void updateTitle() {
         open = false;
         startGame();
         sfx(Sfx::Open);
+    } else if (chgame.justPressed(SELECT_BUTTON)) {
+        openLevels();
     }
 }
 
@@ -103,8 +106,10 @@ void drawTitle() {
     gfx_text(48, 32, "Designer", C_WHITE);
 
     drawLockedLand(FENCE_Y, 128 - FENCE_Y, true);
-    gfx_fillRoundRect(20, 108, 82, 16, 3, C_DARK_EARTH);
-    drawButton(Button::Start, 23, 111);
-    gfx_text(40, 112, canContinue ? "Continue" : "Start game", C_WHITE);
+    gfx_fillRoundRect(20, 103, 82, 24, 3, C_DARK_EARTH);
+    drawButton(Button::Start, 23, 104);
+    gfx_text(40, 105, canContinue ? "Continue" : "Start game", C_WHITE);
+    drawButton(Button::Select, 23, 115);
+    gfx_text(40, 116, "Levels", C_WHITE);
     gfx_setFont(gameFont);
 }

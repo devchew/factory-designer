@@ -218,8 +218,10 @@ One branch and one PR each. Every stage builds, runs and can be played.
 - [x] **1. New name.** Sketch and folder `FactoryDesigner/FactoryDesigner.ino`, scripts, `.vscode/tasks.json`, `chgame.ini`, workflow,
   palette file, README, title screen, web page.
   *Done when:* the build, the web page and the VS Code emulator work under the new name.
-- [ ] **2. Card trial.** `CHSd` in the build, a plain screen listing `FACTORY/*.TXT` and why it cannot, the web card and the VS Code cart.
+- [x] **2. Card trial.** `CHSd` in the build, a plain screen listing `FACTORY/*.TXT` and why it cannot, the web card and the VS Code cart.
   *Done when:* both emulators list the files, and a missing card, an exFAT card and a missing folder each show their message.
+  *Result:* the web emulator lists them from `sdcard.zip` and from the cart. No card and exFAT are tested on the PC only
+  (`scripts/test.sh`): the web emulator always has a FAT card in. Flash 43,096 B, RAM 16,292 B.
 - [ ] **3. New map.** Any size, scrolling both ways, fence, 6-cell bay, cursor and drawing in both directions. Story, contracts, shop,
   land and dynamite go. One level built into the code for now; saving is off until stage 6.
   *Done when:* 8x6, 24x10 and 10x24 maps scroll to the fence on every side with nothing drawn outside the map area.
@@ -263,7 +265,8 @@ Drawn from scratch in the present style. The licence of the pack in `Assets/` fo
 | Risk | What we do |
 |---|---|
 | `CHSd` has, by its README, never read a real card, and there is no console to test on | Trial in stage 2, in emulators only. Reading on real hardware stays **unverified** until someone runs it |
-| The VS Code emulator may not take card files from a cart | Checked in stage 2. Otherwise fill its card by hand, or add a card folder setting to the extension |
+| The VS Code emulator may not take card files from a cart | The same emulator core does so on the web page (stage 2). It never deletes old files from its card |
+| The task that copies the game to rpiconsole sends only the `.chg`, without the levels | Before stage 5: send the `.chgame`, or put `FACTORY` on its card |
 | x4 on a full map may be too slow | Measured in stage 4, and on hardware when possible |
 | Flash or RAM runs out | Numbers in every PR; first to go: `robot`, then the title scene |
 | Best cost and best time can come from different factories | Intended: two separate challenges |

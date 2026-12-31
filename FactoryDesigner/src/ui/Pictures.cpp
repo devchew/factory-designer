@@ -33,3 +33,32 @@ static_assert(sizeof(ICONS) / sizeof(ICONS[0]) == ICON_COUNT, "an icon for every
 void drawIcon(uint8_t icon, int x, int y) {
     gfx_blit(ICONS[icon], x, y, 8, 8, SPRITE_TRANSPARENT);
 }
+
+void bigText(int x, int y, const char *s, uint8_t c) {
+    const GFXfont *gameFont = gfx_font();
+    gfx_setFont(nullptr);
+    gfx_text(x, y, s, c);
+    gfx_setFont(gameFont);
+}
+
+int bigTextWidth(const char *s) {
+    const GFXfont *gameFont = gfx_font();
+    gfx_setFont(nullptr);
+    int w = gfx_textWidth(s);
+    gfx_setFont(gameFont);
+    return w;
+}
+
+void drawListArrows(int y, int h, bool above, bool below) {
+    if (above) {
+        gfx_pixel(124, y, C_GOLD);
+        gfx_hline(123, y + 1, 3, C_GOLD);
+        gfx_hline(122, y + 2, 5, C_GOLD);
+    }
+    if (below) {
+        y += h - 5;
+        gfx_hline(122, y, 5, C_GOLD);
+        gfx_hline(123, y + 1, 3, C_GOLD);
+        gfx_pixel(124, y + 2, C_GOLD);
+    }
+}

@@ -1,0 +1,16 @@
+name  Around the rocks
+text  Two orders at once. Nothing can stand on a rock.
+need  coal 15
+need  iron_bar 10
+use   belt drill smelter splitter
+time  45 70 100
+cost  180 260 360
+map
+...BBBBBB...
+...BBBRRR...
+............
+..ss....ss..
+.c.s.ss.s.i.
+...s....s...
+.c.ss..ss.i.
+............

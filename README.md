@@ -16,7 +16,8 @@ Rocks block the land under them until late in the game, when the shop sells dyna
 press A on a rock to blow it up.
 
 The game starts on a title screen, with a small mine at work behind it. START goes on with the saved game
-(*Continue*), or starts a new one if there is none (*Start game*).
+(*Continue*), or starts a new one if there is none (*Start game*). SELECT lists the levels on the SD card; they cannot
+be played yet.
 
 | Button | In the game | In the shop / the menu / a message |
 |---|---|---|
@@ -41,7 +42,7 @@ There is no limit on machines but the plot itself: every cell without a rock can
 drill, smelter or crusher for the item in the works, and a red dot in the corner of one whose output is stuck
 (a drill, smelter, crusher or splitter with nowhere to put its item).
 
-The game code is in `FactoryDesigner/src/`: `game/` (money, stock, contracts, story, items, sounds), `map/`, `entities/`
+The game code is in `FactoryDesigner/src/`: `level/` (the levels on the SD card), `game/` (money, stock, contracts, story, items, sounds), `map/`, `entities/`
 (drill, conveyor, splitter, ramp; smelter and crusher share `EntityProcessor`), `gfx/` (packed sprites) and `ui/` (title screen, cursor and hotbar, messages, shop, menu).
 
 ## Prerequisites
@@ -69,13 +70,26 @@ and generates the IntelliSense config (see below).
 ```bash
 bash scripts/build.sh          # compile for Rev1 -> build/FactoryDesigner.ino.bin (.hex/.elf/.chg)
 bash scripts/build.sh rev0     # compile for the legacy Rev0 board
+bash scripts/test.sh           # tests on the PC: the level files, the SD card reader
 ```
+
+The Rev1 build also makes `build/FactoryDesigner.chgame`: the program together with the levels for its SD card.
 
 The scripts build with *USB: Upload only* (no `Serial`, which the game does not use: about 0.6 KB of flash less).
 In the Arduino IDE it is a setting in the *Tools* menu.
 
 VS Code: **Ctrl+Shift+B** (**Cmd+Shift+B** on macOS) builds. The sprite and scene headers the
 build uses are written by the CHGame UI Designer extension when you save (see [Sprites](#sprites)).
+
+## Levels and the SD card
+
+The levels are text files, `levels/*.TXT`; [PLAN.md](PLAN.md#5-level-files) describes the format. On the card they go in a
+folder `FACTORY`, so a console needs a FAT16 or FAT32 card (not exFAT) with `levels/*.TXT` copied into `FACTORY/`.
+File names are 1 to 8 of `A-Z 0-9 _ -` and `.TXT`; the game lists the first 32 by name.
+
+The emulators get the same files from `scripts/levels.py`: the VS Code one from the `.chgame`, the web one from
+`sdcard.zip` beside the page. They add files to the card they keep, and replace them, but the VS Code one never deletes
+any: after removing or renaming a level, empty its card.
 
 ## VS Code extensions
 
@@ -216,7 +230,7 @@ switches the font and then switches back.
 
 The game runs in the [CHGame Emulator](https://marketplace.visualstudio.com/items?itemName=devchew.chgame-emulator)
 extension for VS Code (`devchew.chgame-emulator`, recommended by the workspace in `.vscode/extensions.json`).
-It is configured in `chgame.ini` (`[emulator]`): it runs `build/FactoryDesigner.ino.chg` on the Rev1 board and reloads it after
+It is configured in `chgame.ini` (`[emulator]`): it runs `build/FactoryDesigner.chgame` on the Rev1 board and reloads it after
 every build, so just press **Ctrl+Shift+B** / **Cmd+Shift+B** and watch it restart.
 
 ## IntelliSense (VS Code)

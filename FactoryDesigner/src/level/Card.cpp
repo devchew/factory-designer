@@ -1,0 +1,150 @@
+#include "Card.h"
+#include <string.h>
+#include <CHGfx.h>
+#include <Fat.h>
+#include <SdSpi.h>
+
+#define CARD_FOLDER "FACTORY    " // names as a FAT directory has them: 8 + 3 capitals, padded with spaces
+#define LEVEL_EXTENSION "TXT"
+#define MAX_RUNS 4 // a file of 2 KB is in at most 4 pieces: a block is the smallest one
+#define BLOCK 512
+
+struct LevelFile {
+    char name[LEVEL_FILE_CHARS]; // padded with spaces
+    fat::File file;
+};
+static LevelFile levels[CARD_MAX_LEVELS]; // by name
+static uint8_t levelCount = 0;
+static CardState state = CardState::NoCard;
+
+static CardState fail(CardState why) {
+    levelCount = 0;
+    return state = why;
+}
+
+// What a CHSd error means here; `missing`: the state when something is not there.
+static CardState failure(int8_t err, CardState missing) {
+    return err == fat::E_READ ? CardState::NoCard : err == fat::E_EXFAT  ? CardState::ExFat
+                                                : err == fat::E_NOTFOUND ? missing
+                                                                         : CardState::Unreadable;
+}
+
+// Puts a level file in its place by name. With the list full, the last one drops out.
+static bool addFile(const char *name, const fat::File &f, bool isDir, void *) {
+    if (isDir || memcmp(name + LEVEL_FILE_CHARS, LEVEL_EXTENSION, 3)) {
+        return true;
+    }
+    uint8_t at = levelCount;
+    while (at > 0 && memcmp(name, levels[at - 1].name, LEVEL_FILE_CHARS) < 0) {
+        at--;
+    }
+    if (at == CARD_MAX_LEVELS) {
+        return true;
+    }
+    if (levelCount < CARD_MAX_LEVELS) {
+        levelCount++;
+    }
+    memmove(&levels[at + 1], &levels[at], (levelCount - 1 - at) * sizeof(LevelFile));
+    memcpy(levels[at].name, name, LEVEL_FILE_CHARS);
+    levels[at].file = f;
+    return true;
+}
+
+CardState cardScan() {
+    levelCount = 0;
+    uint8_t *buf = gfx_chunkScratch();
+    if (!sd::init()) {
+        return fail(CardState::NoCard);
+    }
+    int8_t err = fat::mount(buf);
+    if (err) {
+        return fail(failure(err, CardState::Unreadable));
+    }
+    fat::File folder;
+    err = fat::folder(CARD_FOLDER, folder, buf);
+    if (err) {
+        return fail(failure(err, CardState::NoFolder));
+    }
+    err = fat::list(folder, addFile, nullptr, buf);
+    if (err) {
+        return fail(failure(err, CardState::Unreadable));
+    }
+    return state = levelCount ? CardState::Ok : CardState::NoLevels;
+}
+
+CardState cardState() {
+    return state;
+}
+
+uint8_t cardLevelCount() {
+    return levelCount;
+}
+
+void cardLevelFile(uint8_t index, char out[LEVEL_FILE_CHARS + 1]) {
+    uint8_t n = 0;
+    if (index < levelCount) {
+        while (n < LEVEL_FILE_CHARS && levels[index].name[n] != ' ') {
+            out[n] = levels[index].name[n];
+            n++;
+        }
+    }
+    out[n] = 0;
+}
+
+static bool isBlank(char c) {
+    return c == ' ' || c == '\t';
+}
+
+// The value of the `name` line in the text t .. end.
+static void findName(const char *t, const char *end, char out[LEVEL_NAME_CHARS + 1]) {
+    uint8_t n = 0;
+    while (t < end) {
+        const char *line = t;
+        while (t < end && *t != '\n') {
+            t++;
+        }
+        const char *lineEnd = t++;
+        while (line < lineEnd && isBlank(*line)) {
+            line++;
+        }
+        if (lineEnd - line < 5 || memcmp(line, "name", 4) || !isBlank(line[4])) {
+            continue;
+        }
+        line += 5;
+        while (line < lineEnd && isBlank(*line)) {
+            line++;
+        }
+        while (n < LEVEL_NAME_CHARS && line < lineEnd && *line != ';' && *line >= ' ' && *line <= '~') {
+            out[n++] = *line++;
+        }
+        while (n > 0 && out[n - 1] == ' ') {
+            n--;
+        }
+        break;
+    }
+    out[n] = 0;
+}
+
+bool cardLevelName(uint8_t index, char out[LEVEL_NAME_CHARS + 1]) {
+    out[0] = 0;
+    if (index >= levelCount) {
+        return false;
+    }
+    const fat::File &f = levels[index].file;
+    uint8_t *buf = gfx_chunkScratch();
+    fat::Run run[MAX_RUNS];
+    int8_t runs = fat::runs(f, run, MAX_RUNS, buf);
+    if (runs == 0) {
+        return true; // an empty file
+    }
+    if (runs == fat::E_READ || (runs > 0 && !fat::read(run, runs, 0, buf))) {
+        fail(CardState::NoCard);
+        return false;
+    }
+    if (runs < 0) {
+        return false;
+    }
+    const char *text = (const char *)buf;
+    findName(text, text + (f.size < BLOCK ? f.size : BLOCK), out);
+    return true;
+}

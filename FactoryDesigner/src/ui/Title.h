@@ -1,7 +1,7 @@
 #pragma once
 
 // The title screen: the game's name over a small mine that works by itself, on the game's own map and
-// entities (scenes/intro.chgscr is its sketch). START leaves it for the game (startGame).
+// entities (scenes/intro.chgscr is its sketch). START leaves it for the game (startGame), SELECT opens the list of levels (Levels.h) over it.
 
 // `hasSave`: there is a game to go on with. Overwrites the map and the entities.
 void openTitle(bool hasSave);
