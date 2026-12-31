@@ -162,8 +162,8 @@ void initGame() {
     won = false;
     discoverOre(false);
 
-    dialogPush("Diamond Mine", "You are an engineer\nand you have just\nbought a plot of\nland: narrow, but\nvery, very long.");
-    dialogPush("Diamond Mine", "You can only afford\nthe first few\nmetres of it. But\nsomewhere at its\nfar end lie\ndiamonds.");
+    dialogPush("Factory Designer", "You are an engineer\nand you have just\nbought a plot of\nland: narrow, but\nvery, very long.");
+    dialogPush("Factory Designer", "You can only afford\nthe first few\nmetres of it. But\nsomewhere at its\nfar end lie\ndiamonds.");
     dialogPush("First steps", "Put the drill on\ncoal, facing a ramp\n(orange) of the\nloading bay. Belts\ncarry what it\nmines. The bay\nsells it all.");
     dialogPush("Controls", swapAB ? "D-pad: move\nA: build\nHold A + D-pad:\n  a line of belts\nB: rotate\nSELECT: machine\nHold START: menu"
                                    : "D-pad: move\nB: build\nHold B + D-pad:\n  a line of belts\nA: rotate\nSELECT: machine\nHold START: menu");

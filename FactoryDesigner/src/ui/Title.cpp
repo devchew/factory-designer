@@ -99,8 +99,8 @@ void drawTitle() {
     const GFXfont *gameFont = gfx_font();
     gfx_setFont(nullptr); // built-in 5x7: y is the top of the glyphs
     gfx_blit(SPR_DIAMOND_ICON, 30, 23, SPR_DIAMOND_ICON_W, SPR_DIAMOND_ICON_H, SPRITE_TRANSPARENT);
-    gfx_text(48, 23, "Diamond", C_WHITE);
-    gfx_text(48, 32, "Mine", C_WHITE);
+    gfx_text(48, 23, "Factory", C_WHITE);
+    gfx_text(48, 32, "Designer", C_WHITE);
 
     drawLockedLand(FENCE_Y, 128 - FENCE_Y, true);
     gfx_fillRoundRect(20, 108, 82, 16, 3, C_DARK_EARTH);

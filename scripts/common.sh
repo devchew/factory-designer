@@ -1,7 +1,7 @@
 # Shared settings for the CHGame scripts. Source this, don't run it.
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SKETCH="$ROOT/DiamondMine"
-SKETCH_NAME="DiamondMine"
+SKETCH="$ROOT/FactoryDesigner"
+SKETCH_NAME="FactoryDesigner"
 BUILD_DIR="$ROOT/build"
 
 CHGAME_BOARD_URL="https://github.com/bateske/CHGame/releases/latest/download/package_chgame_index.json"

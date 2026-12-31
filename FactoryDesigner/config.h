@@ -9,7 +9,7 @@ extern bool swapAB;
 #define BTN_DO (swapAB ? A_BUTTON : B_BUTTON)   // build, buy, pick in the menu
 #define BTN_TURN (swapAB ? B_BUTTON : A_BUTTON) // rotate, close the shop / menu, next message
 
-// Palette indices of sprites/diamond-mine.hex (the CHGame colour names, WHITE, GOLD ..., are for another palette).
+// Palette indices of sprites/factory-designer.hex (the CHGame colour names, WHITE, GOLD ..., are for another palette).
 #define C_BLACK 0
 #define C_WHITE 1
 #define C_SLATE 2

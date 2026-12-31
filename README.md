@@ -1,7 +1,8 @@
-# diamond-mine
+# Factory Designer
 
 A game for the [CHGame](https://github.com/bateske/CHGame) handheld (CH32X035 RISC-V, 128x128 LCD).
-It starts from the official `Hello` example.
+It grows out of a Diamond Mine clone and is being turned into a game of factory challenges: see [PLAN.md](PLAN.md).
+Until then it plays as described below.
 
 ## How to play
 
@@ -40,7 +41,7 @@ There is no limit on machines but the plot itself: every cell without a rock can
 drill, smelter or crusher for the item in the works, and a red dot in the corner of one whose output is stuck
 (a drill, smelter, crusher or splitter with nowhere to put its item).
 
-The game code is in `DiamondMine/src/`: `game/` (money, stock, contracts, story, items, sounds), `map/`, `entities/`
+The game code is in `FactoryDesigner/src/`: `game/` (money, stock, contracts, story, items, sounds), `map/`, `entities/`
 (drill, conveyor, splitter, ramp; smelter and crusher share `EntityProcessor`), `gfx/` (packed sprites) and `ui/` (title screen, cursor and hotbar, messages, shop, menu).
 
 ## Prerequisites
@@ -66,7 +67,7 @@ and generates the IntelliSense config (see below).
 ## Build
 
 ```bash
-bash scripts/build.sh          # compile for Rev1 -> build/DiamondMine.ino.bin (.hex/.elf/.chg)
+bash scripts/build.sh          # compile for Rev1 -> build/FactoryDesigner.ino.bin (.hex/.elf/.chg)
 bash scripts/build.sh rev0     # compile for the legacy Rev0 board
 ```
 
@@ -94,7 +95,7 @@ Sprites are `.chgspr` files in `sprites/`, edited in VS Code with the
 [CHGame UI Designer](https://marketplace.visualstudio.com/items?itemName=devchew.chgame-designer) extension:
 open one and it shows in a pixel editor (pencil, fill, line, rectangles, picker, mirrored drawing, flip, turn,
 outline, animation frames with onion skin, `.r4` turns, resizing). Saving a sprite writes the headers in
-`DiamondMine/src/sprites/`. They are generated: don't edit them. The settings are in `chgame.ini`, under `[sprites]`.
+`FactoryDesigner/src/sprites/`. They are generated: don't edit them. The settings are in `chgame.ini`, under `[sprites]`.
 
 - **CHGame: New Sprite** (or right-click a folder in `sprites/` > *New Sprite*) makes one.
 - Sprites directly in `sprites/` go into `sprites.h`, together with the palette.
@@ -115,7 +116,7 @@ outline, animation frames with onion skin, `.r4` turns, resizing). Saving a spri
 
 ### Palette
 
-The screen shows 16 colours at a time. The palette is `sprites/diamond-mine.hex` (`palette=` in `chgame.ini`),
+The screen shows 16 colours at a time. The palette is `sprites/factory-designer.hex` (`palette=` in `chgame.ini`),
 a Lospec `.hex` file (one `RRGGBB` a line). The sprite editor draws with it:
 
 | # | Colour | Use | # | Colour | Use |
@@ -176,7 +177,7 @@ It costs about 1 KB of flash with its sprites, and a few bytes of RAM: `Entity` 
 
 ## Sound and music
 
-`DiamondMine/src/audio/AtmSynth.cpp` is a port of [ATMlib](https://github.com/Team-ARG-Museum/ATMlib) (BSD-3, `LICENSE.ATMlib`
+`FactoryDesigner/src/audio/AtmSynth.cpp` is a port of [ATMlib](https://github.com/Team-ARG-Museum/ATMlib) (BSD-3, `LICENSE.ATMlib`
 beside it): a pulse, a square, a triangle and a noise voice, mixed in software, plus a voice for the sound effects.
 It takes the buzzer's timer and TIM3, so don't use the library's `audio::sfx()` or `audio::music()` with it.
 
@@ -190,7 +191,7 @@ Screens, menus and overlays are `.chgscr` files in `scenes/`, edited with the sa
 text and shapes (pixels, lines, rectangles, rounded rectangles, circles, ellipses, dithered areas) on the 128x128
 screen, and it writes the drawing function: plain `gfx_*` calls. **CHGame: New Scene** makes one.
 
-- Saving a scene writes `DiamondMine/src/ui/scenes/<name>.h` (`[scenes]` in `chgame.ini`).
+- Saving a scene writes `FactoryDesigner/src/ui/scenes/<name>.h` (`[scenes]` in `chgame.ini`).
 - Undo / redo, save and git work as with any file; *Reopen Editor With… > Text Editor* shows the JSON.
 - **Selecting**: drag over empty space to select several elements, Shift+click to add or remove one, Ctrl+A for all.
   Move, align, recolour, cut, copy and paste them together.
@@ -215,14 +216,14 @@ switches the font and then switches back.
 
 The game runs in the [CHGame Emulator](https://marketplace.visualstudio.com/items?itemName=devchew.chgame-emulator)
 extension for VS Code (`devchew.chgame-emulator`, recommended by the workspace in `.vscode/extensions.json`).
-It is configured in `chgame.ini` (`[emulator]`): it runs `build/DiamondMine.ino.chg` on the Rev1 board and reloads it after
+It is configured in `chgame.ini` (`[emulator]`): it runs `build/FactoryDesigner.ino.chg` on the Rev1 board and reloads it after
 every build, so just press **Ctrl+Shift+B** / **Cmd+Shift+B** and watch it restart.
 
 ## IntelliSense (VS Code)
 
 With the C/C++ extension (`ms-vscode.cpptools`), `scripts/setup.sh` generates `.vscode/c_cpp_properties.json`
 from the compilation database of arduino-cli: the CHGame core, its libraries, the defines and the RISC-V
-compiler, so completion and go-to-definition work in `DiamondMine.ino`. The file holds paths of your machine and
+compiler, so completion and go-to-definition work in `FactoryDesigner.ino`. The file holds paths of your machine and
 is not committed. Re-run it after updating the core, adding a library or switching boards:
 
 ```bash
@@ -242,7 +243,7 @@ bash scripts/web.sh --serve    # build, assemble _site/, serve on http://127.0.0
 bash scripts/web.sh --no-build # assemble _site/ from the last build
 ```
 
-To flash a real device, open `DiamondMine/DiamondMine.ino` in Arduino IDE, pick *CHGame Boards > CHGame Rev1*
+To flash a real device, open `FactoryDesigner/FactoryDesigner.ino` in Arduino IDE, pick *CHGame Boards > CHGame Rev1*
 and press Upload.
 
 ## Emulator controls (web version)

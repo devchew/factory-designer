@@ -1,4 +1,4 @@
-# Builds Diamond Mine and deploys it to GitHub Pages together with the CHGame web emulator.
+# Builds Factory Designer and deploys it to GitHub Pages together with the CHGame web emulator.
 name: Deploy game to Pages
 
 on:

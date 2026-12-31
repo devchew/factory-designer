@@ -14,7 +14,7 @@
 
 #define SPRITE_TRANSPARENT 15   // palette index skipped by gfx_blit() and gfx_sprite4()
 
-// The palette, RGB444, from sprites/diamond-mine.hex. Not applied here:
+// The palette, RGB444, from sprites/factory-designer.hex. Not applied here:
 // call pal::init(SPRITE_PALETTE) in setup().
 static const uint16_t SPRITE_PALETTE[16] = {
     0x000,  //  0 #000000

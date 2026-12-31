@@ -48,7 +48,7 @@ PLAY="CHGame_Emulator.html?board=rev1&rom=$SKETCH_NAME.bin%3Fv%3D$VER"
 PLAY_HTML="CHGame_Emulator.html?board=rev1&amp;rom=$SKETCH_NAME.bin%3Fv%3D$VER"
 
 cat > "$SITE_DIR/games.json" <<EOF
-[{"file": "$ROM", "name": "Diamond Mine", "board": "rev1"}]
+[{"file": "$ROM", "name": "Factory Designer", "board": "rev1"}]
 EOF
 
 cat > "$SITE_DIR/index.html" <<EOF
@@ -56,12 +56,12 @@ cat > "$SITE_DIR/index.html" <<EOF
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Diamond Mine</title>
+<title>Factory Designer</title>
 <meta http-equiv="refresh" content="0; url=$PLAY_HTML">
 <script>location.replace("$PLAY" + location.hash);</script>
 </head>
 <body>
-<p><a href="$PLAY_HTML">Play Diamond Mine in the CHGame emulator</a></p>
+<p><a href="$PLAY_HTML">Play Factory Designer in the CHGame emulator</a></p>
 </body>
 </html>
 EOF

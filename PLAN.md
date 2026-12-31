@@ -215,7 +215,7 @@ map
 
 One branch and one PR each. Every stage builds, runs and can be played.
 
-- [ ] **1. New name.** Sketch and folder `FactoryDesigner/FactoryDesigner.ino`, scripts, `.vscode/tasks.json`, `chgame.ini`, workflow,
+- [x] **1. New name.** Sketch and folder `FactoryDesigner/FactoryDesigner.ino`, scripts, `.vscode/tasks.json`, `chgame.ini`, workflow,
   palette file, README, title screen, web page.
   *Done when:* the build, the web page and the VS Code emulator work under the new name.
 - [ ] **2. Card trial.** `CHSd` in the build, a plain screen listing `FACTORY/*.TXT` and why it cannot, the web card and the VS Code cart.

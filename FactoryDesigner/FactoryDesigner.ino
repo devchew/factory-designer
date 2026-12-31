@@ -12,7 +12,7 @@
 void setup() {
     chgame.boot();                  // buttons; START held 3 s goes back to the menu
     gfx_begin(GFX_DIV2, GFX_12BPP); // the panel: 128x128, 16 colours on screen
-    pal::init(SPRITE_PALETTE);      // our palette, sprites/diamond-mine.hex (0 black, 1 white)
+    pal::init(SPRITE_PALETTE);      // our palette, sprites/factory-designer.hex (0 black, 1 white)
     // Indices 14 and 15 are FX_A / FX_B for CHGame, and pal::tick() runs them through a rainbow.
     // Ours are real colours (14 dark blue, 15 transparent): stop the cycling and put them back.
     pal::setCycling(false);
