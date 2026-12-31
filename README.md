@@ -23,7 +23,11 @@ The game starts on a title screen, with a small factory at work behind it. START
 one shows its briefing, then you build. A level file with a mistake stays in the list, and opening it tells the line and what
 is wrong. When the order is complete: A opens the next level, B goes back to improve the factory, SELECT lists the levels.
 
-**Nothing is saved for now**: not the factory, the ratings or the settings. Leaving a level takes its factory down.
+The game saves by itself, in the console's flash: the settings, the best stars and coins of the last 18 levels completed, and
+one factory. It does so when the factory starts, when an order is complete, on leaving a level or closing the menu, and once a
+minute, so switching off while building loses a minute at most. The list of levels shows the ratings, and an icon on the level
+the saved factory is in. The first machine built in another level asks before it takes that factory's place. A level whose
+file has been changed counts as a new one: it has no rating and does not get its old factory back.
 
 | Button | Building | Running | In the menu / a message |
 |---|---|---|---|
@@ -33,7 +37,7 @@ is wrong. When the order is complete: A opens the next level, B goes back to imp
 | B | rotate the machine under the cursor; on an empty cell, the next machine | next speed: x1, x2, x4 | close |
 | hold B + left / right | scroll through the machines | | |
 | SELECT | start the factory | stop it | |
-| START | open the menu: *Resume*, *Briefing*, *Clear factory* and *Levels* (A twice if there is a factory to lose), *Alt mode*, *Swap A/B*, *Sound*, *Music* | the same; the factory waits | close the menu |
+| START | open the menu: *Resume*, *Briefing*, *Clear factory* (A twice), *Levels*, *Alt mode*, *Swap A/B*, *Sound*, *Music* | the same; the factory waits | close the menu |
 
 *Swap A/B* turns A and B round everywhere: B places and picks, A rotates and closes.
 
@@ -43,7 +47,7 @@ is wrong. When the order is complete: A opens the next level, B goes back to imp
 drill, smelter or crusher for the item in the works, and a red dot in the corner of one whose output is stuck
 (a drill, smelter, crusher or splitter with nowhere to put its item).
 
-The game code is in `FactoryDesigner/src/`: `level/` (what a level asks for, the reader of the level files, the SD card), `game/` (building and running, the clock, deliveries and ratings, items, sounds), `map/` (the map, its view and the fence), `entities/`
+The game code is in `FactoryDesigner/src/`: `level/` (what a level asks for, the reader of the level files, the SD card), `game/` (building and running, the clock, deliveries and ratings, saves, items, sounds), `map/` (the map, its view and the fence), `entities/`
 (drill, conveyor, splitter, ramp; smelter and crusher share `EntityProcessor`), `gfx/` (packed sprites) and `ui/` (title screen, cursor and bottom bars, messages, menu, result, list of levels, briefing).
 
 ## Prerequisites
@@ -71,7 +75,7 @@ and generates the IntelliSense config (see below).
 ```bash
 bash scripts/build.sh          # compile for Rev1 -> build/FactoryDesigner.ino.bin (.hex/.elf/.chg)
 bash scripts/build.sh rev0     # compile for the legacy Rev0 board
-bash scripts/test.sh           # tests on the PC: the level files and their reader, the SD card, the time a factory takes
+bash scripts/test.sh           # tests on the PC: the level files and their reader, the SD card, the time a factory takes, the saves
 ```
 
 The Rev1 build also makes `build/FactoryDesigner.chgame`: the program together with the levels for its SD card.
@@ -185,7 +189,7 @@ in other files: each `.cpp` that does gets its own copy of the bitmaps.
 
 A machine that turns one or two kinds of item into another one needs no code of its own, only entries in tables:
 
-1. `Entity.h`: `ENTITY_*` (add it at the end) and `ENTITY_TYPE_COUNT`; `Entity.cpp`: `BEHAVIORS`, `entityName`.
+1. `Entity.h`: `ENTITY_*` (add it at the end: the saves hold these numbers, up to 15) and `ENTITY_TYPE_COUNT`; `Entity.cpp`: `BEHAVIORS`, `entityName`.
 2. `Items.h` / `Items.cpp`: new items, their sprite and name.
 3. `EntityProcessor.cpp`: `RECIPES`, `processTime`, its pack and `SpriteSheet`, and its `EntityBehavior`:
    `PROCESSOR_IO_ONE` for one item, in at the back; `PROCESSOR_IO_TWO` for two, in at the back and both sides.

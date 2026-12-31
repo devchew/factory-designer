@@ -18,6 +18,7 @@ struct LevelOrder {
 
 // Its map is apart: the reader puts it straight into Map.
 struct Level {
+    uint16_t fingerprint; // of the file it came from (Card.h); 0 = no level is being played
     char name[LEVEL_NAME_CHARS + 1];
     char text[LEVEL_TEXT_CHARS + 1]; // "" if it has none
     LevelOrder need[LEVEL_ORDERS];
@@ -29,7 +30,7 @@ struct Level {
     uint16_t price[ENTITY_TYPE_COUNT]; // of a machine, by ENTITY_*
 };
 
-extern Level level; // the one being played; written by LevelReader only
+extern Level level; // the one being played; written by LevelReader, but for the fingerprint: it knows no files
 
 // What can be wrong with a file. The words are in levelErrorText.
 enum class LevelError : uint8_t {

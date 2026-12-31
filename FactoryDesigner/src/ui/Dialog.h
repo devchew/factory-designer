@@ -8,6 +8,8 @@
 #define DIALOG_ROWS 7
 // title and text must stay valid (string literals).
 void dialogPush(const char *title, const char *text);
+// A question: BTN_DO closes it and calls `yes`, BTN_TURN only closes it.
+void dialogAsk(const char *title, const char *text, void (*yes)());
 bool dialogActive();
 void updateDialog(); // reads buttons while dialogActive()
 void drawDialog();

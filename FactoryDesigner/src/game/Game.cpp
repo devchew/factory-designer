@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "SaveGame.h"
 #include "Sounds.h"
 #include "../level/Level.h"
 #include "../map/Map.h"
@@ -8,6 +9,7 @@
 
 bool altMode = false;
 bool swapAB = false;
+bool controlsShown = false;
 
 static Phase phase = Phase::Build;
 static uint8_t speed = 1;
@@ -44,17 +46,28 @@ void startLevel() {
     toBuild();
     speed = 1;
     initUi();
+    loadFactory();
     openBriefing(true);
     sfx(Sfx::Open);
 }
 
 void gameShowControls() {
-    static bool shown = false;
-    if (shown) {
+    if (controlsShown) {
         return;
     }
-    shown = true;
+    controlsShown = true;
     dialogPush("Controls", swapAB ? CONTROLS("B", "A") : CONTROLS("A", "B"));
+}
+
+// The machine that waits for an answer.
+static struct {
+    uint8_t x, y, type;
+} asked;
+
+static void buildAsked() {
+    placeEntity(asked.x, asked.y, asked.type);
+    sfx(Sfx::Place);
+    saveSoon(); // the old factory is gone: no more questions, not even with this machine taken down again
 }
 
 bool gameBuild(int x, int y, uint8_t entityType) {
@@ -62,8 +75,8 @@ bool gameBuild(int x, int y, uint8_t entityType) {
     if (old && old->type == entityType) {
         return false; // already there
     }
-    if (!placeEntity(x, y, entityType)) {
-        const uint8_t tile = getTileAt(x, y);
+    const uint8_t tile = getTileAt(x, y);
+    if (!canPlaceEntity(tile, entityType)) {
         if (tile == MAP_STONE) {
             refuse("Rock: nothing goes here");
         } else if (entityType == ENTITY_DRILL && tile != MAP_BAY && tile != MAP_BAY_DOCK) {
@@ -71,6 +84,12 @@ bool gameBuild(int x, int y, uint8_t entityType) {
         }
         return false;
     }
+    if (!gameHasMachines() && savedFactoryElsewhere()) {
+        asked = {(uint8_t)x, (uint8_t)y, entityType};
+        dialogAsk("One factory only", "Another level has a\nfactory, and only\none is kept.\n\nBuild here and give\nthat one up?", buildAsked);
+        return false;
+    }
+    placeEntity(x, y, entityType);
     sfx(Sfx::Place);
     return true;
 }
@@ -101,6 +120,7 @@ void gameClear() {
 
 void gameRun() {
     phase = Phase::Run;
+    saveSoon();
     sfx(Sfx::Open);
 }
 
@@ -134,6 +154,7 @@ void gameUpdate() {
         updateEntities();
         if (orderComplete()) {
             phase = Phase::Done;
+            saveSoon(); // the rating
             sfx(Sfx::Win);
             blinkLed(6);
         }

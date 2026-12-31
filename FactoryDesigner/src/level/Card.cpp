@@ -134,28 +134,25 @@ static int8_t findRuns(const fat::File &f, fat::Run *run) {
     return runs;
 }
 
-bool cardLevelName(uint8_t index, char *out, uint8_t size) {
-    out[0] = 0;
-    if (index >= levelCount) {
-        return false;
+static uint16_t fingerprint = 0;
+
+uint16_t cardFingerprint() {
+    return fingerprint;
+}
+
+// CRC-16/CCITT, bit by bit: quick enough for 2 KB, and no table in flash.
+static uint16_t crc16(uint16_t crc, const uint8_t *p, uint16_t size) {
+    while (size--) {
+        crc ^= *p++ << 8;
+        for (uint8_t bit = 0; bit < 8; bit++) {
+            crc = crc & 0x8000 ? crc << 1 ^ 0x1021 : crc << 1;
+        }
     }
-    const fat::File f = levels[index].file;
-    uint8_t *buf = gfx_chunkScratch();
-    fat::Run run[MAX_RUNS];
-    const int8_t runs = findRuns(f, run);
-    if (runs <= 0) {
-        return runs == 0; // an empty file
-    }
-    if (!fat::read(run, runs, 0, buf)) {
-        fail(CardState::NoCard);
-        return false;
-    }
-    const char *text = (const char *)buf;
-    findName(text, text + (f.size < BLOCK ? f.size : BLOCK), out, size);
-    return true;
+    return crc;
 }
 
 CardRead cardReadLevel(uint8_t index, void (*take)(const char *text, uint16_t size, void *ctx), void *ctx) {
+    fingerprint = 0;
     if (index >= levelCount) {
         return state == CardState::NoCard ? CardRead::NoCard : CardRead::Damaged;
     }
@@ -169,13 +166,52 @@ CardRead cardReadLevel(uint8_t index, void (*take)(const char *text, uint16_t si
     if (runs < 0) {
         return runs == fat::E_READ ? CardRead::NoCard : CardRead::Damaged;
     }
+    uint16_t crc = 0xFFFF;
     for (uint16_t at = 0; at < f.size; at += BLOCK) {
         if (!fat::read(run, runs, at / BLOCK, buf)) {
             fail(CardState::NoCard);
             return CardRead::NoCard;
         }
-        const uint16_t left = f.size - at;
-        take((const char *)buf, left < BLOCK ? left : BLOCK, ctx);
+        const uint16_t size = f.size - at < BLOCK ? f.size - at : BLOCK;
+        crc = crc16(crc, buf, size);
+        take((const char *)buf, size, ctx);
     }
+    fingerprint = crc ? crc : 1;
     return CardRead::Ok;
+}
+
+struct NameWanted {
+    char *out;
+    uint8_t size;
+    bool found; // the first block has been searched
+};
+
+static void takeName(const char *text, uint16_t size, void *ctx) {
+    NameWanted &name = *(NameWanted *)ctx;
+    if (!name.found) {
+        name.found = true;
+        findName(text, text + size, name.out, name.size);
+    }
+}
+
+bool cardLevelName(uint8_t index, char *out, uint8_t size) {
+    out[0] = 0;
+    NameWanted name = {out, size, false};
+    const CardRead read = cardReadLevel(index, takeName, &name);
+    if (read != CardRead::TooLong) {
+        return read == CardRead::Ok;
+    }
+    // It cannot be played, but the list still names it.
+    uint8_t *buf = gfx_chunkScratch();
+    fat::Run run[MAX_RUNS];
+    const int8_t runs = findRuns(levels[index].file, run);
+    if (runs <= 0) {
+        return false;
+    }
+    if (!fat::read(run, runs, 0, buf)) {
+        fail(CardState::NoCard);
+        return false;
+    }
+    takeName((const char *)buf, BLOCK, &name);
+    return true;
 }

@@ -26,7 +26,8 @@ uint8_t cardLevelCount();
 // The file's name without .TXT, e.g. "01".
 void cardLevelFile(uint8_t index, char out[LEVEL_FILE_CHARS + 1]);
 // The level's name, from its `name` line; "" if there is none in the file's first 512 bytes. Cut to `size` - 1
-// characters. Reads the card: false if it is gone (cardState is NoCard then), or if this file is damaged.
+// characters. Reads the card, all of the file for its fingerprint: false if it is gone (cardState is NoCard then), or if
+// this file is damaged.
 bool cardLevelName(uint8_t index, char *out, uint8_t size);
 
 #define LEVEL_FILE_BYTES 2048 // at most
@@ -38,3 +39,7 @@ enum class CardRead : uint8_t {
 };
 // Hands a level file to `take` from its start to its end, up to 512 bytes at a time. Reads the card.
 CardRead cardReadLevel(uint8_t index, void (*take)(const char *text, uint16_t size, void *ctx), void *ctx);
+
+// Of the file last read by one of the two above: a CRC-16 of all its bytes, so any change gives another one. Never 0 (1
+// stands for it), except for a file that could not be read whole.
+uint16_t cardFingerprint();

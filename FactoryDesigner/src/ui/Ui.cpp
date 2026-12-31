@@ -347,10 +347,22 @@ static void drawHints() {
 
 void initUi() {
     selected = 0; // belts
-    cursorX = mapBayX + LOADING_BAY_DOCK_FIRST + 1; // below the middle ramp
-    cursorY = LOADING_BAY_H + 1;
     scrollToCorner(0, 0); // whatever was in view before
-    scrollToCell(cursorX, cursorY);
+    setCursor(mapBayX + LOADING_BAY_DOCK_FIRST + 1, LOADING_BAY_H + 1); // below the middle ramp
+}
+
+void getCursor(uint8_t &x, uint8_t &y) {
+    x = cursorX;
+    y = cursorY;
+}
+
+void setCursor(uint8_t x, uint8_t y) {
+    if (!mapHas(x, y)) {
+        return;
+    }
+    cursorX = x;
+    cursorY = y;
+    scrollToCell(x, y);
     scrollNow();
 }
 

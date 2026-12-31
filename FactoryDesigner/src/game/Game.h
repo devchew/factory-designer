@@ -13,12 +13,15 @@ Phase gamePhase();
 
 // Alt mode (the menu): machines show their progress and a stuck output.
 extern bool altMode;
+// The message about the buttons has been closed once: it does not show again.
+extern bool controlsShown;
 
-void startLevel(); // the one just read (LevelReader): an empty map, and its briefing
-void gameShowControls(); // the message about the buttons, once after power-on
+void startLevel(); // the one just read (LevelReader): its map, with its saved factory if there is one, and its briefing
+void gameShowControls(); // the message about the buttons, the first time only
 
 // ---- Building ----
-// Builds at (x, y), in place of what stands there. Says why not in a toast.
+// Builds at (x, y), in place of what stands there. Says why not in a toast. The first machine asks before it takes the
+// place of another level's saved factory: false then, and it is built on a yes.
 bool gameBuild(int x, int y, uint8_t entityType);
 // Takes down the machine at (x, y). The loading bay's ramps stay.
 void gameDemolish(int x, int y);

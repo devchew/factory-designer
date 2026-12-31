@@ -2,11 +2,13 @@
 
 What came up while building the stages of [PLAN.md](PLAN.md) and is not settled there. Remove what is done.
 
-## After stage 5 (levels from the card)
+## After stage 6 (saving)
 
 ### Not tried
 
 - **A real console.** The card has been read in the web emulator and, on the PC, from card images only.
+- **Saving on a real console**, and in the VS Code emulator: tried in the web one and on the PC only.
+- **A write to flash that fails.** It should say *Saving failed*.
 - **The emulator panel in VS Code** with the levels from the `.chgame`.
 - **No card and an exFAT card on the screen itself.** The reader's answers are tested on the PC; the web emulator always
   has a good card in.
@@ -15,15 +17,13 @@ What came up while building the stages of [PLAN.md](PLAN.md) and is not settled 
   console: remove it by hand.
 - **Levels 2 and 3** open, but have not been played to the end.
 
-### For stage 6 (saving)
+### Saving
 
-- Leaving a level takes its factory down, so *Levels* in the menu asks first (`Menu.cpp`). Once the factory is saved, that
-  question can go.
-- The list has room for stars and coins on the right, but a name of 18 characters fills the first line: they fit on the
-  second, beside the file name.
-- The fingerprint (CRC-16 of the whole file) can be counted in `takeText` (`Levels.cpp`), which gets every byte. For the
-  ratings in the list each file on screen has to be read whole; now only its first 512 bytes are, for the name.
-- The message about the controls shows once after each power-on. With settings saved, it could show only once ever.
+- The question before another level's factory is given up comes with the first machine of nearly every new level, right after
+  *Next level* too. That is the plan's rule; if it proves a nuisance, it could be left out when that level is completed.
+- After a level file is changed, its old factory still counts as *another level's*, though no level can open it any more. The
+  question comes once and is gone with the next save.
+- The list opens on the first level after power-on. It could open on the one with the saved factory.
 
 ### For stage 7 (new machines)
 
@@ -40,4 +40,5 @@ What came up while building the stages of [PLAN.md](PLAN.md) and is not settled 
 
 ### Room left
 
-Flash 41,032 of 50,432 B. RAM 16,456 of 18,416 B, and the stack lives in what is left over.
+Flash 43,288 of 50,432 B: 7 KB for the recipe book and three machines, which the plan puts at about 4 KB. RAM 16,748 of
+18,416 B, and the stack lives in what is left over.

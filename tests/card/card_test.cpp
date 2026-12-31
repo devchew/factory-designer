@@ -1,5 +1,5 @@
 // Card.cpp with CHSd's real FAT code on a PC. The card is an image file; N: only N reads work, then it is gone.
-//   card_test IMAGE|none [N]   prints "FILE|name|bytes checksum" for each level, then the state
+//   card_test IMAGE|none [N]   prints "FILE|name|bytes checksum fingerprint" for each level, then the state
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -50,8 +50,12 @@ int main(int argc, char **argv) {
         if (cardState() == CardState::NoCard) {
             break;
         }
+        const uint16_t listed = cardFingerprint(); // as the list of levels sees it
         uint32_t sum[2] = {0, 0};
         const CardRead read = cardReadLevel(i, add, sum);
+        if (cardState() != CardState::NoCard && listed != cardFingerprint()) {
+            puts("the list has another fingerprint");
+        }
         if (cardState() == CardState::NoCard) {
             if (read != CardRead::NoCard) {
                 puts("the read did not say so");
@@ -61,7 +65,7 @@ int main(int argc, char **argv) {
         static const char *const READS[] = {"", "NoCard", "TooLong", "Damaged"};
         printf("%s|%s|", file, ok ? name : "!");
         if (read == CardRead::Ok) {
-            printf("%u %u\n", (unsigned)sum[0], (unsigned)sum[1]);
+            printf("%u %u %u\n", (unsigned)sum[0], (unsigned)sum[1], cardFingerprint());
         } else {
             puts(READS[(int)read]);
         }

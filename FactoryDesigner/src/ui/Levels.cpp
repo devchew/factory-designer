@@ -4,6 +4,7 @@
 #include "Title.h"
 #include "../../config.h"
 #include "../game/Game.h"
+#include "../game/SaveGame.h"
 #include "../game/Sounds.h"
 #include "../level/Card.h"
 #include "../level/Level.h"
@@ -20,6 +21,7 @@ static uint8_t firstRow = 0;
 static uint8_t scanIn = 0;
 static bool namesWanted = false; // the rows on screen have changed
 static char names[VISIBLE][LEVEL_NAME_CHARS + 1];
+static LevelMarks marks[VISIBLE];
 
 static bool loadWanted = false; // the picked one is to be read and started
 static const char *wrong = nullptr; // what is wrong with it: shown over the list
@@ -31,6 +33,7 @@ static void startScan() {
 
 void openLevels() {
     gameStop(); // the title's factory must not deliver to a running order
+    saveSoon(); // the factory: opening a level puts another map in its place
     open = true;
     wrong = nullptr;
     startScan();
@@ -52,6 +55,7 @@ bool hasNextLevel() {
 }
 
 void openNextLevel() {
+    saveSoon();
     open = true;
     row++;
     namesWanted = true; // should it turn out to be a bad one
@@ -121,6 +125,7 @@ static void load() {
         wrongLine = reader.errorLine();
     } else {
         open = false;
+        level.fingerprint = cardFingerprint();
         startLevel();
         return;
     }
@@ -151,6 +156,7 @@ void levelsReadCard() {
     namesWanted = false;
     for (uint8_t i = 0; i < VISIBLE; i++) {
         cardLevelName(firstRow + i, names[i], sizeof(names[i])); // "" past the end of the list, and for a bad file
+        marks[i] = savedMarks(cardFingerprint());
     }
 }
 
@@ -180,10 +186,18 @@ static void drawRow(uint8_t r) {
     gfx_fillRoundRect(2, y, 119, ROW_H - 2, 2, selected ? C_SLATE : C_BLACK); // the right edge keeps the scroll arrows
     gfx_roundRect(2, y, 119, ROW_H - 2, 2, selected ? C_GOLD : C_STONE);
     const char *name = names[r - firstRow];
-    bigText(6, y + 2, name[0] ? name : "(no name)", name[0] ? C_WHITE : C_STONE);
+    bigText(6, y + 1, name[0] ? name : "(no name)", name[0] ? C_WHITE : C_STONE);
     char file[LEVEL_FILE_CHARS + 1];
     cardLevelFile(r, file);
     gfx_text(6, y + 15, file, C_METAL);
+    const LevelMarks &m = marks[r - firstRow];
+    if (m.factory) {
+        drawIcon(ENTITY_SMELTER, 43, y + 9);
+    }
+    if (m.done) {
+        drawRating(Rating::Stars, m.stars, 58, y + 9);
+        drawRating(Rating::Coins, m.coins, 90, y + 9);
+    }
 }
 
 void drawLevels() {

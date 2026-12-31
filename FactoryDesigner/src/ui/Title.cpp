@@ -4,6 +4,7 @@
 #include "../../config.h"
 #include "../entities/Entity.h"
 #include "../game/Sounds.h"
+#include "../level/Level.h"
 #include "../map/Map.h"
 
 #define FENCE_Y 101         // below it: the land outside the fence, with the buttons' sign on it
@@ -57,6 +58,7 @@ static const TitleMachine MACHINES[] = {
 
 void openTitle() {
     open = true;
+    level.fingerprint = 0; // this factory is nobody's: it is not to be saved
     loadMap(TITLE_CELLS, TITLE_WIDTH, TITLE_HEIGHT);
     mapViewHeight = SCREEN_H; // no hotbar here
     scrollToCorner(0, 1);

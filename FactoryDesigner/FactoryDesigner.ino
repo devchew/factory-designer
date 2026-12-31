@@ -3,6 +3,7 @@
 #include "config.h"
 #include "src/entities/Entity.h"
 #include "src/game/Game.h"
+#include "src/game/SaveGame.h"
 #include "src/game/Sounds.h"
 #include "src/map/Map.h"
 #include "src/ui/Levels.h"
@@ -20,6 +21,7 @@ void setup() {
     pal::setFx(SPRITE_TRANSPARENT, SPRITE_PALETTE[SPRITE_TRANSPARENT]);
     gfx_setFont(&CHGfx_Tiny3x5);    // default font: 3x5 pixels, y of gfx_text is the baseline
     initSounds();
+    loadSettings(); // may turn the sound off
     openTitle();
     chgame.setFrameRate(60);
 }
@@ -53,6 +55,7 @@ void loop() {
         return;
     }
     gfx_wait(); // the last frame has gone out: draw the next
+    updateSave(); // writes flash through CHGfx's scratch buffer: only while no flush runs. Before a level takes this one's place
     if (levelsOpen()) {
         levelsReadCard(); // the card is on the screen's bus: only while no flush runs. May start a level
     }

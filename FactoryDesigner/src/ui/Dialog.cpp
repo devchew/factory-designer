@@ -9,6 +9,7 @@
 struct Message {
     const char *title;
     const char *text;
+    void (*yes)(); // of a question, else nullptr
 };
 
 static Message queue[DIALOG_QUEUE];
@@ -19,10 +20,14 @@ static const char *toastText = nullptr;
 static uint8_t toastFrames = 0;
 
 void dialogPush(const char *title, const char *text) {
+    dialogAsk(title, text, nullptr);
+}
+
+void dialogAsk(const char *title, const char *text, void (*yes)()) {
     if (queueCount == DIALOG_QUEUE) {
         return; // full: drop it rather than lose an older one
     }
-    queue[(queueHead + queueCount) % DIALOG_QUEUE] = {title, text};
+    queue[(queueHead + queueCount) % DIALOG_QUEUE] = {title, text, yes};
     if (queueCount == 0) {
         openedAt = 0;
         sfx(Sfx::Message);
@@ -42,11 +47,17 @@ void updateDialog() {
         openedAt++; // a press meant for the game does not close it at once
         return;
     }
-    if (chgame.justPressed(BTN_DO)) {
-        queueHead = (queueHead + 1) % DIALOG_QUEUE;
-        queueCount--;
-        sfx(Sfx::Pick);
-        openedAt = 0;
+    void (*const yes)() = queue[queueHead].yes;
+    const bool agreed = chgame.justPressed(BTN_DO);
+    if (!agreed && !(yes && chgame.justPressed(BTN_TURN))) {
+        return;
+    }
+    queueHead = (queueHead + 1) % DIALOG_QUEUE;
+    queueCount--;
+    sfx(agreed ? Sfx::Pick : Sfx::Close);
+    openedAt = 0;
+    if (agreed && yes) {
+        yes();
     }
 }
 
@@ -61,8 +72,12 @@ void drawDialog() {
     drawWindow(y, h, m.title);
     bigText(x + 4, y + 15, m.text, C_WHITE);
 
-    // "A Next" / "A OK" in the corner
-    const char *more = queueCount > 1 ? "Next" : "OK";
+    // "A Next" / "A OK" in the corner, or "A Yes" with "B No" on the left
+    const char *more = m.yes ? "Yes" : queueCount > 1 ? "Next" : "OK";
+    if (m.yes) {
+        drawButton(Button::Turn, x + 5, y + h - 12);
+        gfx_text(x + 22, y + h - 4, "No", C_GOLD);
+    }
     int tw = gfx_textWidth(more);
     drawButton(Button::Do, x + w - tw - 22, y + h - 12);
     gfx_text(x + w - tw - 5, y + h - 4, more, C_GOLD);

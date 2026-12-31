@@ -4,6 +4,7 @@
 #include "Pictures.h"
 #include "../../config.h"
 #include "../game/Game.h"
+#include "../game/SaveGame.h"
 #include "../game/Sounds.h"
 
 enum : uint8_t {
@@ -27,7 +28,7 @@ static const char *const NAMES[MENU_ROWS] = {"Resume", "Briefing", "Clear factor
 
 static bool open = false;
 static uint8_t row = 0;
-static bool confirming = false; // BTN_DO pressed once on a row that takes the factory down: the next one does it
+static bool confirming = false; // BTN_DO pressed once on Clear factory: the next one does it
 
 bool menuOpen() {
     return open;
@@ -43,6 +44,7 @@ void openMenu() {
 void updateMenu() {
     if (chgame.justPressed(BTN_TURN) || chgame.justPressed(START_BUTTON)) {
         open = false;
+        saveSoon(); // the settings
         sfx(Sfx::Close);
         return;
     }
@@ -61,6 +63,7 @@ void updateMenu() {
     }
     if (row == MENU_RESUME) {
         open = false;
+        saveSoon();
     } else if (row == MENU_ALT || row == MENU_SWAP) {
         bool &on = row == MENU_ALT ? altMode : swapAB;
         on = !on;
@@ -71,14 +74,14 @@ void updateMenu() {
     } else if (row == MENU_BRIEFING) {
         open = false;
         openBriefing(false);
-    } else if (!confirming && gameHasMachines()) { // the last two take the factory down
+    } else if (row == MENU_CLEAR && !confirming && gameHasMachines()) {
         confirming = true;
     } else {
         open = false;
         if (row == MENU_CLEAR) {
             gameClear();
         } else {
-            openLevels();
+            openLevels(); // the factory is saved
         }
         return;
     }

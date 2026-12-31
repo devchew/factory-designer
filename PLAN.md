@@ -30,11 +30,11 @@ fast it delivers and how little it costs.
 
 | | Limit | Now | Expected at the end (estimate) |
 |---|---|---|---|
-| Flash | 50,432 B (keeps both save pages) | 41,032 B | about 45 KB |
-| Static RAM | 18,416 B | 16,456 B | about 17 KB |
-| Save record | 244 B, one record | none until stage 6 | 240 B |
+| Flash | 50,432 B (keeps both save pages) | 43,288 B | about 48 KB |
+| Static RAM | 18,416 B | 16,748 B | about 17 KB |
+| Save record | 244 B, one record | 240 B | 240 B |
 
-- Flash still to come: saving about 1 KB, recipe book about 1 KB, three machines about 3 KB.
+- Flash still to come: recipe book about 1 KB, three machines about 3 KB.
 - The card library `CHSd` **only reads**, so ratings and the factory stay in the console's flash.
 - Every PR states flash and RAM from the build output.
 
@@ -204,9 +204,10 @@ map
 | Ratings of 18 levels: fingerprint (2), stars and coins (1) | 54 |
 
 - The fingerprint is a CRC-16 of the whole file: any change to a level starts its rating anew.
-- With 18 rated levels the oldest rating makes room.
+- With 18 rated levels the one completed the longest ago makes room.
 - One factory is kept. Placing the first machine in another level replaces it, after a question.
-- Saved on start, on leaving a level, on a result, and once a minute while something changes.
+- Saved on start, on leaving a level, on a result, on closing the menu, and once a minute; written only if it differs from the
+  last save, the cursor aside.
 - The magic stays `FACT`; `SAVE_VERSION` goes up.
 
 ## 7. Tools
@@ -252,8 +253,12 @@ One branch and one PR each. Every stage builds, runs and can be played.
   mistake. 64 bad files and 3000 broken at random get the same answer from the game's reader and `scripts/levels.py`. `tests/sim`
   takes its level from a file and its time has not changed. The list has no stars and coins until stage 6, and leaving a level
   loses its factory (the menu asks first). Flash 41,032 B, RAM 16,456 B.
-- [ ] **6. Saving.** Settings, factory, ratings.
+- [x] **6. Saving.** Settings, factory, ratings.
   *Done when:* after a restart the factory and ratings are back; a changed level file has no rating and does not load the old factory.
+  *Result:* seen in the web emulator with the browser closed in between, also for the settings, the save made by itself within a
+  minute and the question before another level's factory is given up. `tests/save` runs the saves on the PC with the library's
+  own `Save.cpp`: full maps of six shapes, 18 ratings and the one that drops out. The list shows the stars and coins, and an icon
+  on the level the saved factory is in. *Levels* in the menu no longer asks. Flash 43,288 B, RAM 16,748 B.
 - [ ] **7. New machines and the recipe book.** Roller, assembler, jeweller, five items, icons. First drafts of all sprites as `.chgspr`, to be
   touched up in the UI Designer.
   *Done when:* every recipe works from every side and mixed belts do not break a machine;

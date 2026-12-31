@@ -1,4 +1,5 @@
 """Runs card_test on card images made by CHSd's fatimg.py.  run.py CARD_TEST CHSD_FOLDER WORK_FOLDER"""
+import binascii
 import subprocess
 import sys
 from pathlib import Path
@@ -40,7 +41,7 @@ def content(data):
     total = 0
     for c in data:
         total = (total * 31 + c) & 0xFFFFFFFF
-    return f"|{len(data)} {total}"
+    return f"|{len(data)} {total} {binascii.crc_hqx(data, 0xFFFF) or 1}"
 
 
 ours = {f"FACTORY/{p.name}": p.read_bytes() for p in sorted((Path(__file__).parents[2] / "levels").glob("*.TXT"))}

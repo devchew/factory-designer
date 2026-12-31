@@ -1,7 +1,9 @@
 #pragma once
 // Stands in for CHGame and CHGfx on a PC, for the machines and the game's rules: nothing is drawn, no button is pressed.
 #include <stdint.h>
+#include <stddef.h>
 #include <string.h>
+#include <chgame/Save.h> // the library's own: its simulator keeps the pages of flash in memory
 
 #define A_BUTTON 1
 #define B_BUTTON 2
