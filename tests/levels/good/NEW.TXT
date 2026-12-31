@@ -1,0 +1,20 @@
+name  New machines
+text  Everything the assembler, the roller and the jeweller make.
+need  ring 3
+need  robot 2
+need  wire 5
+use   belt drill smelter crusher splitter roller assembler jeweller
+time  300 400 500
+cost  2000 2500 3000
+price roller 71
+price assembler 121
+price jeweller 151
+map
+...BBBBBB...
+...BBBRRR...
+............
+.p..i..v..d.
+............
+.p.........d
+............
+............

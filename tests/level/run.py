@@ -28,8 +28,9 @@ def game(paths):
 
 
 ITEMS = {name: n for n, name in enumerate(levels.ITEMS, 1)}  # as in Items.h
-MACHINES = {"belt": 1, "drill": 2, "smelter": 3, "crusher": 5, "splitter": 6}  # as in Entity.h
-PRICES = {"belt": 3, "drill": 25, "smelter": 60, "crusher": 80, "splitter": 20}
+MACHINES = {"belt": 1, "drill": 2, "smelter": 3, "crusher": 5, "splitter": 6, "roller": 7, "assembler": 8, "jeweller": 9}  # as in Entity.h
+PRICES = {"belt": 3, "drill": 25, "smelter": 60, "crusher": 80, "splitter": 20,
+          "roller": 70, "assembler": 120, "jeweller": 150}
 TILES = {".": 0, "s": 1, "i": 2, "B": 3, "R": 4, "c": 5, "p": 6, "d": 7, "v": 8}
 
 
@@ -39,7 +40,7 @@ def checker(data):
         v = levels.parse_level(data)
     except levels.LevelError as e:
         return f"{e.line}|{e.message}"
-    prices = [0] * 7
+    prices = [0] * 10
     for name, price in {**PRICES, **v["price"]}.items():
         prices[MACHINES[name]] = price
     rows = v["map"]

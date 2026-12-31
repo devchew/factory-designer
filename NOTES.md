@@ -2,7 +2,7 @@
 
 What came up while building the stages of [PLAN.md](PLAN.md) and is not settled there. Remove what is done.
 
-## After stage 6 (saving)
+## After stage 7 (new machines, recipe book)
 
 ### Not tried
 
@@ -25,11 +25,14 @@ What came up while building the stages of [PLAN.md](PLAN.md) and is not settled 
   question comes once and is gone with the next save.
 - The list opens on the first level after power-on. It could open on the one with the saved factory.
 
-### For stage 7 (new machines)
+### New machines
 
-- The names in the level files are in three places: `Level.cpp`, `scripts/levels.py` and `tests/level/run.py`. The tests fail
-  if they differ and a file uses the name, so add a good level with every new item and machine.
-- The menu has 8 rows. *Recipes* makes 9: at 11 pixels a row that is 125 of the 128 pixels, if it moves up to the top.
+- The sprites are first drafts, to be touched up in the UI Designer. Their headers were written by a script in its format, which
+  gives the other headers byte for byte; the extension has not opened the new `.chgspr` files yet.
+- The speed of a full map at x4 was measured in stage 4, without the new machines. Many assemblers waiting for their second item,
+  with jammed belts on all sides, may be slower than the worst case then. Ratings do not depend on it.
+- The menu fills the screen from top to bottom: a tenth row would have to scroll.
+- The prices (70, 120, 150) and times (2 s, 3 s, 4 s) of roller, assembler and jeweller are guesses, to be set with the levels.
 
 ### For stage 8 (first levels)
 
@@ -40,5 +43,4 @@ What came up while building the stages of [PLAN.md](PLAN.md) and is not settled 
 
 ### Room left
 
-Flash 43,288 of 50,432 B: 7 KB for the recipe book and three machines, which the plan puts at about 4 KB. RAM 16,748 of
-18,416 B, and the stack lives in what is left over.
+Flash 47,264 of 50,432 B: 3 KB. RAM 16,780 of 18,416 B, and the stack lives in what is left over.

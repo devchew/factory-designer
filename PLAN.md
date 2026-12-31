@@ -30,11 +30,11 @@ fast it delivers and how little it costs.
 
 | | Limit | Now | Expected at the end (estimate) |
 |---|---|---|---|
-| Flash | 50,432 B (keeps both save pages) | 43,288 B | about 48 KB |
-| Static RAM | 18,416 B | 16,748 B | about 17 KB |
+| Flash | 50,432 B (keeps both save pages) | 47,264 B | about 47 KB |
+| Static RAM | 18,416 B | 16,780 B | about 17 KB |
 | Save record | 244 B, one record | 240 B | 240 B |
 
-- Flash still to come: recipe book about 1 KB, three machines about 3 KB.
+- Stages 8 and 9 need next to no flash: levels are on the card, and the editor is a web page.
 - The card library `CHSd` **only reads**, so ratings and the factory stay in the console's flash.
 - Every PR states flash and RAM from the build output.
 
@@ -174,7 +174,6 @@ map
 - **Machines:** `belt splitter drill smelter crusher roller assembler jeweller`
 - `;` starts a comment. Unknown keys are errors, and so is a key given twice, but for `need` and `price`. Blank lines and
   blanks around a line do not matter. A line has at most 120 characters, without its comment.
-- The machines and items of stage 7 (`roller` ..., `wire` ...) are unknown to the game and the checker until then.
 - A bad file stays in the list; opening it shows the line number and what is wrong. A missing key is reported at the `map`
   line; a missing map, or too few rows, at the last line with something on it.
 
@@ -259,10 +258,15 @@ One branch and one PR each. Every stage builds, runs and can be played.
   minute and the question before another level's factory is given up. `tests/save` runs the saves on the PC with the library's
   own `Save.cpp`: full maps of six shapes, 18 ratings and the one that drops out. The list shows the stars and coins, and an icon
   on the level the saved factory is in. *Levels* in the menu no longer asks. Flash 43,288 B, RAM 16,748 B.
-- [ ] **7. New machines and the recipe book.** Roller, assembler, jeweller, five items, icons. First drafts of all sprites as `.chgspr`, to be
+- [x] **7. New machines and the recipe book.** Roller, assembler, jeweller, five items, icons. First drafts of all sprites as `.chgspr`, to be
   touched up in the UI Designer.
   *Done when:* every recipe works from every side and mixed belts do not break a machine;
   from the robot, the recipe book leads to every raw ore under it and back.
+  *Result:* `tests/sim/recipe_test.cpp` runs the 9 recipes on the PC, turned every way, with the items from every pair of sides or in
+  turn on one belt, and with all 14 items at random on every belt: nothing is lost, and a machine only takes what it can use. In
+  the web emulator motors and rings were made and delivered, and the book was gone through from the robot to copper ore and back.
+  Facing down is facing up mirrored, as with the crusher, so there is no third drawing. No level uses the new machines until
+  stage 8; `tests/levels/good/NEW.TXT` has them all. Flash 47,264 B, RAM 16,780 B.
 - [ ] **8. First levels.** The six below, thresholds set from real play, README rewritten.
   *Done when:* each can be finished and three stars and three coins are both possible.
 - [ ] **9. Level editor.** *Done when:* a level made in the browser passes the checker and plays from the card.
@@ -280,8 +284,8 @@ One branch and one PR each. Every stage builds, runs and can be played.
 
 ### Sprites to draw
 
-- Roller, assembler, jeweller: 16x16, up / right / down with 2 idle and 2 working frames; left is mirrored.
-- Items 8x8: wire, motor, circuit, ring, robot. Icons 8x8: the three machines.
+- Roller, assembler, jeweller: 16x16, up / right with 2 idle and 2 working frames; down and left are mirrored. First drafts are in.
+- Items 8x8: wire, motor, circuit, ring, robot. Icons 8x8: the three machines. First drafts are in.
 - UI: a star and a coin, full and empty.
 
 Drawn from scratch in the present style. The licence of the pack in `Assets/` forbids redistributing its art on its own.

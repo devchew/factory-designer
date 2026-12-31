@@ -16,19 +16,27 @@ static const char *const ITEM_KEYS[ITEM_TYPE_COUNT] = {
     "silver_ore",     // ITEM_SILVER_ORE
     "crushed_silver", // ITEM_CRUSHED_SILVER
     "silver_bar",     // ITEM_SILVER_BAR
+    "wire",           // ITEM_WIRE
+    "motor",          // ITEM_MOTOR
+    "circuit",        // ITEM_CIRCUIT
+    "ring",           // ITEM_RING
+    "robot",          // ITEM_ROBOT
 };
 
 // The machines, by ENTITY_*: their names in the files, and what they cost unless a level says otherwise.
 static const char *const MACHINE_KEYS[ENTITY_TYPE_COUNT] = {
-    nullptr,    // ENTITY_NONE
-    "belt",     // ENTITY_CONVEYOR
-    "drill",    // ENTITY_DRILL
-    "smelter",  // ENTITY_SMELTER
-    nullptr,    // ENTITY_RAMP: part of the map
-    "crusher",  // ENTITY_CRUSHER
-    "splitter", // ENTITY_SPLITTER
+    nullptr,     // ENTITY_NONE
+    "belt",      // ENTITY_CONVEYOR
+    "drill",     // ENTITY_DRILL
+    "smelter",   // ENTITY_SMELTER
+    nullptr,     // ENTITY_RAMP: part of the map
+    "crusher",   // ENTITY_CRUSHER
+    "splitter",  // ENTITY_SPLITTER
+    "roller",    // ENTITY_ROLLER
+    "assembler", // ENTITY_ASSEMBLER
+    "jeweller",  // ENTITY_JEWELLER
 };
-static const uint8_t PRICES[ENTITY_TYPE_COUNT] = {0, 3, 25, 60, 0, 80, 20};
+static const uint8_t PRICES[ENTITY_TYPE_COUNT] = {0, 3, 25, 60, 0, 80, 20, 70, 120, 150};
 
 enum : uint8_t {
     KEY_NAME,

@@ -12,7 +12,10 @@
 #define ENTITY_RAMP 4       // delivers items into the loading bay
 #define ENTITY_CRUSHER 5    // crushes ore that must be crushed before smelting (silver)
 #define ENTITY_SPLITTER 6   // one belt in at the back, out in turn to the left and the right
-#define ENTITY_TYPE_COUNT 7 // keep = last ENTITY_* + 1
+#define ENTITY_ROLLER 7     // copper bars -> wire
+#define ENTITY_ASSEMBLER 8  // two items -> motors, circuits, robots
+#define ENTITY_JEWELLER 9   // silver bars and diamonds -> rings
+#define ENTITY_TYPE_COUNT 10 // keep = last ENTITY_* + 1
 
 #define DEMOLISH_ENTITY 0xFF // Special value for removing an entity
 

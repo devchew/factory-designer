@@ -1,6 +1,7 @@
 #include "Briefing.h"
 #include "Levels.h"
 #include "Pictures.h"
+#include "Recipes.h"
 #include "../../config.h"
 #include "../game/Game.h"
 #include "../game/Sounds.h"
@@ -23,6 +24,10 @@ bool briefingOfNewLevel() {
 }
 
 void updateBriefing() {
+    if (chgame.justPressed(SELECT_BUTTON)) {
+        openRecipes(); // over the briefing, and back to it
+        return;
+    }
     const bool back = chgame.justPressed(BTN_TURN);
     if (!back && !chgame.justPressed(BTN_DO)) {
         return;

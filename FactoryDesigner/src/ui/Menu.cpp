@@ -2,6 +2,7 @@
 #include "Briefing.h"
 #include "Levels.h"
 #include "Pictures.h"
+#include "Recipes.h"
 #include "../../config.h"
 #include "../game/Game.h"
 #include "../game/SaveGame.h"
@@ -9,6 +10,7 @@
 
 enum : uint8_t {
     MENU_RESUME,
+    MENU_RECIPES,
     MENU_BRIEFING,
     MENU_CLEAR,
     MENU_LEVELS,
@@ -18,11 +20,11 @@ enum : uint8_t {
     MENU_MUSIC,
     MENU_ROWS
 };
-static const char *const NAMES[MENU_ROWS] = {"Resume", "Briefing", "Clear factory", "Levels", "Alt mode", "Swap A/B", "Sound", "Music"};
+static const char *const NAMES[MENU_ROWS] = {"Resume", "Recipes", "Briefing", "Clear factory", "Levels", "Alt mode", "Swap A/B", "Sound", "Music"};
 
 #define MENU_X 14
 #define MENU_W 100
-#define MENU_Y 6
+#define MENU_Y 1
 #define MENU_ROW_H 11
 #define MENU_TOP (MENU_Y + 14) // the first row, under the title
 
@@ -71,6 +73,10 @@ void updateMenu() {
         setSoundOn(!soundOn());
     } else if (row == MENU_MUSIC) {
         setMusicOn(!musicOn());
+    } else if (row == MENU_RECIPES) {
+        open = false;
+        openRecipes();
+        return;
     } else if (row == MENU_BRIEFING) {
         open = false;
         openBriefing(false);

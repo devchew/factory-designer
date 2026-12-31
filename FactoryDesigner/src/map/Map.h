@@ -78,4 +78,19 @@ void drawFenceAcross(int x, int y, int w);
 uint8_t getTileAt(int x, int y);
 const char *mapTileName(uint8_t tileType);
 // Item a drill mines from a tile of this type; ITEM_NONE if there is nothing to mine.
-uint8_t mapTileOre(uint8_t tileType);
+constexpr uint8_t mapTileOre(uint8_t tileType) {
+    switch (tileType) {
+    case MAP_COAL:
+        return ITEM_COAL;
+    case MAP_IRON:
+        return ITEM_IRON_ORE;
+    case MAP_COPPER:
+        return ITEM_COPPER_ORE;
+    case MAP_DIAMOND:
+        return ITEM_DIAMOND;
+    case MAP_SILVER:
+        return ITEM_SILVER_ORE;
+    default:
+        return ITEM_NONE;
+    }
+}

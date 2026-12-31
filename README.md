@@ -11,7 +11,11 @@ get rated: up to three stars for how fast it fills the order, and up to three co
 
 Drills mine the ore under them (coal, iron, copper, silver, diamonds), belts carry it to a ramp of the loading bay at
 the top. A smelter turns ore into bars, silver must go through a crusher first, and a splitter shares one belt out to its
-left and right. The bay takes everything it gets; what is not ordered, or is over the order, vanishes. Nothing can be built
+left and right. A roller turns copper bars into wire. An assembler makes a motor from an iron bar and wire, a circuit from a
+silver bar and wire, and a robot from a circuit and a motor; a jeweller makes a ring from a silver bar and a diamond. These two
+take items from the back and both sides. An item a machine has no use for blocks its belt.
+
+The bay takes everything it gets; what is not ordered, or is over the order, vanishes. Nothing can be built
 on rocks. The map scrolls both ways, up to the fence around it.
 
 Machines have a price and there is no limit on how many you build. The cost is what stands when the order is complete:
@@ -20,7 +24,8 @@ belts and machines and sets the clock to zero; the factory stays. The clock coun
 does not change the rating, and the same factory always takes the same time.
 
 The game starts on a title screen, with a small factory at work behind it. START lists the levels on the SD card. Opening
-one shows its briefing, then you build. A level file with a mistake stays in the list, and opening it tells the line and what
+one shows its briefing, then you build. The recipe book (SELECT in the briefing, or *Recipes* in the menu) shows which machine
+makes each item and from what: A opens an ingredient's own page, down to the raw ore, and B goes back. A level file with a mistake stays in the list, and opening it tells the line and what
 is wrong. When the order is complete: A opens the next level, B goes back to improve the factory, SELECT lists the levels.
 
 The game saves by itself, in the console's flash: the settings, the best stars and coins of the last 18 levels completed, and
@@ -37,18 +42,18 @@ file has been changed counts as a new one: it has no rating and does not get its
 | B | rotate the machine under the cursor; on an empty cell, the next machine | next speed: x1, x2, x4 | close |
 | hold B + left / right | scroll through the machines | | |
 | SELECT | start the factory | stop it | |
-| START | open the menu: *Resume*, *Briefing*, *Clear factory* (A twice), *Levels*, *Alt mode*, *Swap A/B*, *Sound*, *Music* | the same; the factory waits | close the menu |
+| START | open the menu: *Resume*, *Recipes*, *Briefing*, *Clear factory* (A twice), *Levels*, *Alt mode*, *Swap A/B*, *Sound*, *Music* | the same; the factory waits | close the menu |
 
 *Swap A/B* turns A and B round everywhere: B places and picks, A rotates and closes.
 
 *Sound* turns all sound on or off; *Music* only the tune in the background.
 
 *Alt mode* shows what the machines are doing: a green bar along the bottom of a
-drill, smelter or crusher for the item in the works, and a red dot in the corner of one whose output is stuck
-(a drill, smelter, crusher or splitter with nowhere to put its item).
+drill or a machine that makes something for the item in the works, and a red dot in the corner of one whose output is stuck
+(nowhere to put its item).
 
 The game code is in `FactoryDesigner/src/`: `level/` (what a level asks for, the reader of the level files, the SD card), `game/` (building and running, the clock, deliveries and ratings, saves, items, sounds), `map/` (the map, its view and the fence), `entities/`
-(drill, conveyor, splitter, ramp; smelter and crusher share `EntityProcessor`), `gfx/` (packed sprites) and `ui/` (title screen, cursor and bottom bars, messages, menu, result, list of levels, briefing).
+(drill, conveyor, splitter, ramp; the machines with recipes share `EntityProcessor`), `gfx/` (packed sprites) and `ui/` (title screen, cursor and bottom bars, messages, menu, result, list of levels, briefing, recipe book).
 
 ## Prerequisites
 
@@ -75,7 +80,7 @@ and generates the IntelliSense config (see below).
 ```bash
 bash scripts/build.sh          # compile for Rev1 -> build/FactoryDesigner.ino.bin (.hex/.elf/.chg)
 bash scripts/build.sh rev0     # compile for the legacy Rev0 board
-bash scripts/test.sh           # tests on the PC: the level files and their reader, the SD card, the time a factory takes, the saves
+bash scripts/test.sh           # tests on the PC: the level files and their reader, the SD card, the recipes, the time a factory takes, the saves
 ```
 
 The Rev1 build also makes `build/FactoryDesigner.chgame`: the program together with the levels for its SD card.
@@ -133,8 +138,8 @@ outline, animation frames with onion skin, `.r4` turns, resizing). Saving a spri
   and 270 degrees clockwise; draw only one direction); `frames`, an animation (`SPR_CONVEYOR_R[8]` and
   `SPR_CONVEYOR_R_FRAMES`; pick the frame yourself, for example from `chgame.frameCount`, or `entityTicks` for what must stand still with the factory).
 - Some directions have no sprite of their own, to save flash: the game draws another one mirrored. Belts to or from the
-  left, and the splitter, smelter and crusher facing left, are the ones for the right; the belt and the crusher facing
-  down are the ones facing up.
+  left, and the machines but the drill facing left, are the ones for the right; the belt, crusher, roller, assembler and
+  jeweller facing down are the ones facing up.
 - Draw tiles 16x16, the map grid. Other sizes work too. Index 15 is transparent.
 - A PNG from elsewhere: right-click it > **Import PNG as Sprite** (`x.r4.png` and `x.f8.png` give `r4` and 8 frames).
 - **CHGame: Regenerate Sprite Headers** writes them all again.
@@ -193,7 +198,8 @@ A machine that turns one or two kinds of item into another one needs no code of 
 2. `Items.h` / `Items.cpp`: new items, their sprite and name.
 3. `EntityProcessor.cpp`: `RECIPES`, `processTime`, its pack and `SpriteSheet`, and its `EntityBehavior`:
    `PROCESSOR_IO_ONE` for one item, in at the back; `PROCESSOR_IO_TWO` for two, in at the back and both sides.
-   A machine with two kinds takes one of each and starts when it has both.
+   A machine with two kinds takes one of each and starts when it has both. The recipe book follows `RECIPES`; the compiler checks
+   that each item has one recipe or is an ore, and that `RECIPE_DEPTH` is right.
 4. `Pictures.cpp`: its icon.
 5. The names in the level files: `ITEM_KEYS`, `MACHINE_KEYS` and `PRICES` in `Level.cpp`, `ITEMS` and `MACHINES` in
    `scripts/levels.py`, and the tables in `tests/level/run.py`.

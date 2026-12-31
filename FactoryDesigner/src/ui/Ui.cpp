@@ -4,6 +4,7 @@
 #include "Levels.h"
 #include "Menu.h"
 #include "Pictures.h"
+#include "Recipes.h"
 #include "Result.h"
 #include "../entities/Entity.h"
 #include "../game/Game.h"
@@ -322,12 +323,18 @@ static void updateRunning() {
 
 static void drawHints() {
     drawHintBar();
-    if (briefingOpen()) {
+    if (recipesOpen()) {
+        if (recipesCanShowMore()) {
+            drawHint(Button::Do, 0, "Show");
+        }
+        drawHint(Button::Turn, 64, recipesOnPage() ? "Back" : "Close");
+    } else if (briefingOpen()) {
         const bool fresh = briefingOfNewLevel();
         drawHint(Button::Do, 0, fresh ? "Build" : "OK");
         if (fresh) {
-            drawHint(Button::Turn, 45, "Levels");
+            drawHint(Button::Turn, 40, "Levels");
         }
+        drawHint(Button::Select, 82, "Recipes");
     } else if (gamePhase() == Phase::Build) {
         drawHint(Button::Do, 0, removing() ? "Remove" : "Place");
         drawHint(Button::Turn, 45, rotatable() ? "Rotate" : "Next");
@@ -375,6 +382,8 @@ void updateUi() {
     }
     if (dialogActive()) {
         updateDialog();
+    } else if (recipesOpen()) {
+        updateRecipes();
     } else if (briefingOpen()) {
         updateBriefing();
     } else if (menuOpen()) {
@@ -391,7 +400,7 @@ void updateUi() {
 }
 
 bool uiPaused() {
-    return dialogActive() || briefingOpen() || menuOpen();
+    return dialogActive() || recipesOpen() || briefingOpen() || menuOpen();
 }
 
 void drawUi() {
@@ -405,5 +414,6 @@ void drawUi() {
     drawResult();
     drawMenu();
     drawBriefing();
+    drawRecipes();
     drawDialog();
 }

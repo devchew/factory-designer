@@ -61,7 +61,7 @@ static void fullMap(uint16_t fingerprint, int width, int height) {
     unsigned random = fingerprint;
     for (int cell = 0; cell < width * height; cell++) {
         random = random * 1103515245 + 12345;
-        const uint8_t type = random >> 16 & 7, direction = random >> 20 & 3;
+        const uint8_t type = (random >> 16) % ENTITY_TYPE_COUNT, direction = random >> 20 & 3;
         const bool placed = type != ENTITY_RAMP && placeEntity(cell % width, cell / width, type, direction);
         built.push_back(placed ? type << 2 | direction : 0);
     }

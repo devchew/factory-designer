@@ -25,8 +25,9 @@ GAME_ID = "factory-designer"
 # ---- The rules of a level file: the same as in FactoryDesigner/src/level/Level.cpp, with the same words for what is
 # wrong. scripts/test.sh compares the two.
 
-ITEMS = "coal iron_ore copper_ore iron_bar copper_bar diamond silver_ore crushed_silver silver_bar".split()
-MACHINES = "belt drill smelter crusher splitter".split()
+ITEMS = ("coal iron_ore copper_ore iron_bar copper_bar diamond silver_ore crushed_silver silver_bar "
+         "wire motor circuit ring robot").split()
+MACHINES = "belt drill smelter crusher splitter roller assembler jeweller".split()
 REQUIRED = ["name", "need", "use", "time", "cost"]
 KEYS = REQUIRED + ["text", "price", "map"]
 LINE_CHARS = 120

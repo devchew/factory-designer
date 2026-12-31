@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Tests that run on the PC: the level files and their reader, the SD card reader on card images, the time a factory takes, and the saves.
+# Tests that run on the PC: the level files and their reader, the SD card reader on card images, the recipes, the time a factory takes,
+# and the saves.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 require_cli
@@ -28,6 +29,8 @@ build_game_test level_test "$ROOT/tests/level/level_test.cpp"
 "$PYTHON" "$ROOT/tests/level/run.py" "$WORK/level_test" "$WORK"
 build_game_test sim_test "$ROOT/tests/sim/sim_test.cpp"
 "$WORK/sim_test" "$ROOT/tests/levels/good/SIM.TXT"
+build_game_test recipe_test "$ROOT/tests/sim/recipe_test.cpp"
+"$WORK/recipe_test"
 build_game_test save_test "$ROOT/tests/save/save_test.cpp"
 "$WORK/save_test"
 echo "== All tests passed =="

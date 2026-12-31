@@ -27,6 +27,9 @@ static const uint8_t *const ICONS[] = {
     nullptr,       // ENTITY_RAMP: never picked
     SPR_CRUSHER,   // ENTITY_CRUSHER
     SPR_SPLITTER,  // ENTITY_SPLITTER
+    SPR_ROLLER,    // ENTITY_ROLLER
+    SPR_ASSEMBLER, // ENTITY_ASSEMBLER
+    SPR_JEWELLER,  // ENTITY_JEWELLER
     SPR_DEMOLISH,  // ICON_DEMOLISH
 };
 static_assert(sizeof(ICONS) / sizeof(ICONS[0]) == ICON_COUNT, "an icon for every machine");

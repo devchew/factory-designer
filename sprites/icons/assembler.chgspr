@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "kind": "single",
+  "w": 8,
+  "h": 8,
+  "frames": [
+    [
+      "0dddddd0",
+      "0d2222d0",
+      "0d5225d0",
+      "0d2592d0",
+      "0d2bb2d0",
+      "0d2222d0",
+      "0eeeeee0",
+      "ffffffff"
+    ]
+  ]
+}

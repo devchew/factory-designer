@@ -9,13 +9,16 @@
 
 // Behaviour per entity type, indexed by ENTITY_*. Only ENTITY_NONE has none.
 static const EntityBehavior *const BEHAVIORS[ENTITY_TYPE_COUNT] = {
-    nullptr,                 // ENTITY_NONE
-    &entityConveyorBehavior, // ENTITY_CONVEYOR
-    &entityDrillBehavior,    // ENTITY_DRILL
-    &entitySmelterBehavior,  // ENTITY_SMELTER
-    &entityRampBehavior,     // ENTITY_RAMP
-    &entityCrusherBehavior,  // ENTITY_CRUSHER
-    &entitySplitterBehavior, // ENTITY_SPLITTER
+    nullptr,                  // ENTITY_NONE
+    &entityConveyorBehavior,  // ENTITY_CONVEYOR
+    &entityDrillBehavior,     // ENTITY_DRILL
+    &entitySmelterBehavior,   // ENTITY_SMELTER
+    &entityRampBehavior,      // ENTITY_RAMP
+    &entityCrusherBehavior,   // ENTITY_CRUSHER
+    &entitySplitterBehavior,  // ENTITY_SPLITTER
+    &entityRollerBehavior,    // ENTITY_ROLLER
+    &entityAssemblerBehavior, // ENTITY_ASSEMBLER
+    &entityJewellerBehavior,  // ENTITY_JEWELLER
 };
 
 uint8_t entityIO(const Entity &entity) {
@@ -115,6 +118,12 @@ const char *entityName(uint8_t entityType) {
         return "Crusher";
     case ENTITY_SPLITTER:
         return "Splitter";
+    case ENTITY_ROLLER:
+        return "Roller";
+    case ENTITY_ASSEMBLER:
+        return "Assembler";
+    case ENTITY_JEWELLER:
+        return "Jeweller";
     default:
         return "Nothing";
     }

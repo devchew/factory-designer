@@ -12,7 +12,12 @@
 #define ITEM_SILVER_ORE 7
 #define ITEM_CRUSHED_SILVER 8 // silver ore through a crusher, ready for the smelter
 #define ITEM_SILVER_BAR 9
-#define ITEM_TYPE_COUNT 10 // keep = last ITEM_* + 1
+#define ITEM_WIRE 10
+#define ITEM_MOTOR 11
+#define ITEM_CIRCUIT 12
+#define ITEM_RING 13
+#define ITEM_ROBOT 14
+#define ITEM_TYPE_COUNT 15 // keep = last ITEM_* + 1
 
 // Size of every item sprite.
 #define ITEM_W 8
