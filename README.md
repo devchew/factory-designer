@@ -27,7 +27,7 @@ The game starts on a title screen, with a small mine at work behind it. START go
 | START | open the shop (after the first money) | close the shop / the menu |
 | hold START (0.5 s) | open the menu: *Save game*, *Alt mode*, *Swap A/B*, *Sound*, *Music*, *New game* | |
 
-The game saves itself in flash (`save::` of CHGame, magic `DMIN`): when the shop closes, and once a minute while
+The game saves itself in flash (`save::` of CHGame, magic `FACT`): when the shop closes, and once a minute while
 something changes. It keeps the progress and the machines with their directions; items on belts start empty.
 There is no limit on machines but the plot itself: every cell without a rock can have one.
 *Save game* in the menu saves at once; *New game* (B twice) starts over.

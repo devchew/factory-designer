@@ -6,7 +6,7 @@
 
 // Our records among the ones of every game ever on the console; bump the version when SaveData changes (also by a new
 // ITEM_* or ENTITY_*: GameState counts them).
-static const uint32_t SAVE_MAGIC = save::magic("DMIN");
+static const uint32_t SAVE_MAGIC = save::magic("FACT");
 #define SAVE_VERSION 5 // a save of another version is not read: the game starts anew
 
 // Autosave at most this often while something changes: each save wears the flash a little.
