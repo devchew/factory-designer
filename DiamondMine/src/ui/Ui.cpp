@@ -1,13 +1,12 @@
 #include "Ui.h"
 #include "Dialog.h"
 #include "Menu.h"
+#include "Pictures.h"
 #include "Shop.h"
 #include "../entities/Entity.h"
 #include "../game/Game.h"
 #include "../game/Sounds.h"
 #include "../map/Map.h"
-#include "../sprites/ui.h"
-#include "../sprites/icons.h"
 
 uint8_t cursorX = 6;
 uint8_t cursorY = 3;
@@ -22,15 +21,6 @@ static const uint8_t HOTBAR[] = {ENTITY_CONVEYOR, ENTITY_DRILL, ENTITY_SMELTER, 
 #define BLAST_FRAMES 24
 static uint8_t blastX, blastY, blastFrames = 0; // the explosion being drawn, frames left
 
-// entity to icon mapping
-static const uint8_t *const entityIcons[ENTITY_TYPE_COUNT] = {
-    nullptr,
-    SPR_CONVEYOR,
-    SPR_DRILL,
-    SPR_SMELTER,
-    nullptr, // ENTITY_RAMP: never in the hotbar
-    SPR_CRUSHER,
-    SPR_SPLITTER};
 static_assert(HOTBAR_SLOTS <= HOTBAR_POSITION_DYNAMITE, "the machines' slots end before the dynamite's");
 
 static void highlightCell(int x, int cellY) {
@@ -46,10 +36,10 @@ static void highlightCell(int x, int cellY) {
     }
 }
 
-static void drawSlot(int x, int y, const uint8_t *icon, const char *text, const bool selected) {
+static void drawSlot(int x, int y, uint8_t icon, const char *text, const bool selected) {
     gfx_roundRect(x, y, 16, 16, 1, selected ? C_RUST : C_SLATE);
-    if (icon != nullptr) {
-        gfx_blit(icon, x + 2, y + 2, 8, 8, SPRITE_TRANSPARENT);
+    if (icon != ENTITY_NONE) {
+        drawIcon(icon, x + 2, y + 2);
     }
     if (text != nullptr) {
         gfx_text(x + 15 - gfx_textWidth(text), y + 14, text, C_WHITE);
@@ -62,21 +52,21 @@ static void drawHotbar() {
     for (uint8_t i = 0; i < HOTBAR_SLOTS; i++) {
         uint8_t type = HOTBAR[i];
         if (!entityUnlocked(type)) {
-            drawSlot(1 + i * 18, 99, nullptr, nullptr, false);
+            drawSlot(1 + i * 18, 99, ENTITY_NONE, nullptr, false);
             continue;
         }
         char count[6];
         fmtInt(count, stock[type]);
-        drawSlot(1 + i * 18, 99, entityIcons[type], count, selectedHotbarPosition == i);
+        drawSlot(1 + i * 18, 99, type, count, selectedHotbarPosition == i);
     }
 
     if (dynamiteUnlocked()) {
         char count[6];
         fmtInt(count, dynamite);
-        drawSlot(1 + HOTBAR_POSITION_DYNAMITE * 18, 99, SPR_DYNAMITE, count, selectedHotbarPosition == HOTBAR_POSITION_DYNAMITE);
+        drawSlot(1 + HOTBAR_POSITION_DYNAMITE * 18, 99, ICON_DYNAMITE, count, selectedHotbarPosition == HOTBAR_POSITION_DYNAMITE);
     }
 
-    drawSlot(111, 99, SPR_DEMOLISH, "REM", selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH);
+    drawSlot(111, 99, ICON_DEMOLISH, "REM", selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH);
 }
 
 // A flash and a ring of fire growing out of the cell blown up.
@@ -231,7 +221,7 @@ static void dragStep(int fromX, int fromY, uint8_t dir) {
     // a belt, the back of a smelter, a ramp. Not at a drill, nor at a cell the belt could not go on.
     uint8_t side = (dir + 2) % 4; // the new cell's side facing the old one
     Entity *prev = getEntityAt(fromX, fromY);
-    if (here && (here->ioDirection & IO_IN(side)) && prev && prev->type == ENTITY_CONVEYOR && prev->direction != dir) {
+    if (here && (entityIO(*here) & IO_IN(side)) && prev && prev->type == ENTITY_CONVEYOR && prev->direction != dir) {
         setEntityDirection(*prev, dir);
         gameDirty = true;
     }
@@ -297,11 +287,11 @@ static void updateSelectedEntity() {
     }
 
     if (chgame.justPressed(BTN_TURN)) {
-        if (const Entity *e = getEntityAt(cursorX, cursorY)) {
+        if (Entity *e = getEntityAt(cursorX, cursorY)) {
             if (entityCanRotate(*e)) {
                 sfx(Sfx::Rotate);
             }
-            actionEntity(entitiesMap[cursorX][cursorY]);
+            rotateEntity(*e);
             gameDirty = true; // turned
             return;
         }
@@ -315,7 +305,7 @@ static void updateSelectedEntity() {
 inline void drawBar() {
     gfx_fillRect(0, 116, 128, 12, C_STONE); // background
 
-    gfx_blit(SPR_BTN_PRIMARY, 0, 117, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
+    drawButton(Button::Do, 0, 117);
     if (selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH) {
         gfx_text(17, 124, "Remove", C_WHITE);
     } else if (selectedHotbarPosition == HOTBAR_POSITION_DYNAMITE) {
@@ -326,15 +316,15 @@ inline void drawBar() {
 
     Entity *e = getEntityAt(cursorX, cursorY);
     if (e && entityCanRotate(*e)) {
-        gfx_blit(SPR_BTN_SECONDARY, 44, 117, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
+        drawButton(Button::Turn, 44, 117);
         gfx_text(61, 124, "Rotate", C_WHITE);
     }
 
     if (shopUnlocked) {
-        gfx_blit(SPR_BUTTON_START, 96, 117, SPR_BUTTON_START_W, SPR_BUTTON_START_H, SPRITE_TRANSPARENT);
+        drawButton(Button::Start, 96, 117);
         gfx_text(112, 124, "Shop", C_WHITE);
     } else {
-        gfx_blit(SPR_BUTTON_SELECT, 96, 117, SPR_BUTTON_SELECT_W, SPR_BUTTON_SELECT_H, SPRITE_TRANSPARENT);
+        drawButton(Button::Select, 96, 117);
         gfx_text(112, 124, "Pick", C_WHITE);
     }
 }

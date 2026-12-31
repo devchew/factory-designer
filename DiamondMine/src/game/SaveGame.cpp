@@ -4,7 +4,8 @@
 #include "../ui/Dialog.h"
 #include "../ui/Ui.h"
 
-// Our records among the ones of every game ever on the console; bump the version when SaveData changes.
+// Our records among the ones of every game ever on the console; bump the version when SaveData changes (also by a new
+// ITEM_* or ENTITY_*: GameState counts them).
 static const uint32_t SAVE_MAGIC = save::magic("DMIN");
 #define SAVE_VERSION 5 // a save of another version is not read: the game starts anew
 
@@ -14,10 +15,10 @@ static const uint32_t SAVE_MAGIC = save::magic("DMIN");
 // The machines: every cell below the loading bay, row by row, in CELL_BITS bits: ENTITY_* << 2 | direction,
 // 0 = nothing there. So a full plot takes no more than an empty one. The ramps are not saved: initEntities
 // puts them back.
-#define CELL_BITS 5
+#define CELL_BITS (ENTITY_TYPE_COUNT <= 8 ? 5 : 6) // a type of 3 bits, or 4 once there are more
 #define CELLS (MAP_TILES_WIDTH * (MAP_MAX_HEIGHT - LOADING_BAY_ROWS))
 #define MACHINE_BYTES ((CELLS * CELL_BITS + 7) / 8)
-static_assert(ENTITY_TYPE_COUNT <= 1 << (CELL_BITS - 2), "a saved machine's type has 3 bits");
+static_assert(ENTITY_TYPE_COUNT <= 1 << (CELL_BITS - 2), "a machine's type does not fit its bits in a save");
 
 struct SaveData {
     GameState game;

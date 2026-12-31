@@ -1,33 +1,37 @@
 #include "EntitySplitter.h"
 #include "../game/Game.h"
 #include "../map/Map.h"
+#define const constexpr // for PACK_TILES, see SpritePack.h
 #include "../sprites/splitter.h"
+#undef const
 
 // Items ride through it like on a belt, up to two, the first in itemSlots[0]: progress runs from the back
 // edge (0) to the centre (SPLITTER_CENTRE), where the item turns left or right, then on to that side's
 // edge (SPLITTER_EDGE), at the belts' speed; inDir is the side it turned to (0 up .. 3 left). The second
 // keeps SPLITTER_GAP behind the first, so it reaches the centre only once the first has gone.
 // It turns to the side whose turn it is, or to the other one if that has no room; with no room on either
-// side it waits at the centre. The turn is kept in animTicks (unused: the splitter has no working frames).
+// side it waits at the centre. The turn is kept in the entity's `turn`.
 #define SPLITTER_CENTRE 128
 #define SPLITTER_EDGE 255
-#define SPLITTER_GAP 128                // as on a belt
-#define splitterTurn(e) ((e).animTicks) // 0: left next, 1: right next
+#define SPLITTER_GAP 128 // as on a belt
 
-// Facing left: the one facing right, mirrored.
-static const uint8_t *const SPLITTER_SPRITES[4] = {SPR_SPLITTER_U[0], SPR_SPLITTER_R[0], SPR_SPLITTER_D[0], SPR_SPLITTER_R[0]};
 #define SPLITTER_FRAMES SPR_SPLITTER_D_FRAMES
-static_assert(SPR_SPLITTER_U_FRAMES == SPLITTER_FRAMES && SPR_SPLITTER_R_FRAMES == SPLITTER_FRAMES,
-              "every splitter sprite has the same number of frames");
-
-static void entitySplitterInit(Entity &entity) {
-    uint8_t d = entity.direction & 3;
-    entity.sprite = SPLITTER_SPRITES[d];
-    entity.flip = d == 3 ? FLIP_H : FLIP_NONE;
-    entity.idleFrames = SPLITTER_FRAMES; // its belts always run; idle frames go at the belts' pace (beltAnimTicks)
-    entity.workingFrames = 0;
-    entity.ioDirection = IO_IN((d + 2) & 3) | IO_OUT((d + 3) & 3) | IO_OUT((d + 1) & 3); // in at the back, out at the left and right
-}
+static constexpr const uint8_t *SPLITTER_ART[] = {
+    SPR_SPLITTER_U[0], SPR_SPLITTER_U[1],
+    SPR_SPLITTER_R[0], SPR_SPLITTER_R[1],
+    SPR_SPLITTER_D[0], SPR_SPLITTER_D[1],
+};
+static_assert(SPLITTER_FRAMES == 2 && SPR_SPLITTER_U_FRAMES == SPLITTER_FRAMES && SPR_SPLITTER_R_FRAMES == SPLITTER_FRAMES,
+              "every frame of the splitter is in its pack");
+PACK_TILES(SPLITTER_PACK, SPLITTER_ART);
+static const SpriteSheet SPLITTER_SHEET = {
+    .tiles = SPLITTER_PACK,
+    .first = {0, 2, 4, 2}, // facing left: the one facing right, mirrored
+    .flip = {FLIP_NONE, FLIP_NONE, FLIP_NONE, FLIP_H},
+    .idleFrames = SPLITTER_FRAMES, // its belts always run; idle frames go at the belts' pace
+    .workingFrames = 0,
+    .animTicks = 0,
+};
 
 // The side `side` (0 left, 1 right) of a splitter facing `direction`.
 static uint8_t splitterSide(uint8_t direction, uint8_t side) {
@@ -52,11 +56,11 @@ static void entitySplitterUpdate(Entity &entity) {
     }
     if (f.progress == SPLITTER_CENTRE) {
         for (uint8_t i = 0; i < 2; i++) {
-            uint8_t side = (splitterTurn(entity) + i) & 1, dir = splitterSide(entity.direction, side);
+            uint8_t side = (entity.turn + i) & 1, dir = splitterSide(entity.direction, side);
             if (entityCanPush(entity, dir, f.itemType)) {
                 f.inDir = dir;
                 f.progress++; // past the centre: on its way out
-                splitterTurn(entity) = side ^ 1;
+                entity.turn = side ^ 1;
                 break;
             }
         }
@@ -64,7 +68,7 @@ static void entitySplitterUpdate(Entity &entity) {
     if (f.progress > SPLITTER_CENTRE) {
         f.progress = step(f.progress, speed, SPLITTER_EDGE);
         if (f.progress == SPLITTER_EDGE) {
-            if (!(entity.ioDirection & IO_OUT(f.inDir))) {
+            if (!(entityIO(entity) & IO_OUT(f.inDir))) {
                 f.progress = SPLITTER_CENTRE; // the splitter was turned round: that side is no exit now, pick again
             } else if (entityPush(entity, f.inDir, f.itemType)) {
                 s[0] = s[1];
@@ -146,17 +150,11 @@ static void entitySplitterDrawItem(Entity &entity) {
     }
 }
 
-static void entitySplitterRotate(Entity &entity) {
-    entity.direction = (entity.direction + 1) & 3;
-    entitySplitterInit(entity);
-}
-
 const EntityBehavior entitySplitterBehavior = {
-    .init = entitySplitterInit,
+    .sheet = &SPLITTER_SHEET,
+    .io = IO_IN(2) | IO_OUT(3) | IO_OUT(1), // in at the back, out at the left and right
     .update = entitySplitterUpdate,
-    .draw = entityDrawSprite,
-    .action = entitySplitterRotate,
-    .onDestroy = nullptr,
+    .draw = nullptr,
     .accept = entitySplitterAccept,
     .drawOverlay = entitySplitterDrawItem,
 };

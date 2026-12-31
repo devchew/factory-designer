@@ -2,7 +2,9 @@
 #include "EntityConveyor.h"
 #include "../game/Game.h"
 #include "../map/Map.h"
+#define const constexpr // for PACK_TILES, see SpritePack.h
 #include "../sprites/loading_bay.h"
+#undef const
 
 // A ramp stands on a dock of the loading bay (MAP_BAY_DOCK, see canPlaceEntity) and takes items
 // from below, e.g. from a belt pointing up. Whatever it takes is sold at once (gameDeliver), with
@@ -13,15 +15,17 @@
 #define RAMP_DOOR_Y 10 // the warehouse door: the item is hidden above this row of the ramp sprite
 #define RAMP_GONE 176  // progress at which the item is wholly through the door: its bottom edge above RAMP_DOOR_Y
 
-static void entityRampInit(Entity &entity) {
-    entity.direction = 0; // always faces up, into the bay; the next belt placed points up too
-    entity.sprite = SPR_RAMP[0];
-    entity.idleFrames = 0; // always working
-    entity.workingFrames = SPR_RAMP_FRAMES;
-    entity.working = true;
-    entity.animTicks = beltAnimTicks; // its belt runs with the belts
-    entity.ioDirection = IO_IN(2);
-}
+static constexpr const uint8_t *RAMP_ART[] = {SPR_RAMP[0], SPR_RAMP[1]};
+static_assert(ART_COUNT(RAMP_ART) == SPR_RAMP_FRAMES, "every frame of the ramp is in its pack");
+PACK_TILES(RAMP_PACK, RAMP_ART);
+static const SpriteSheet RAMP_SHEET = {
+    .tiles = RAMP_PACK,
+    .first = {}, // always faces up
+    .flip = {},
+    .idleFrames = SPR_RAMP_FRAMES, // its belt runs with the belts
+    .workingFrames = 0,
+    .animTicks = 0,
+};
 
 static bool entityRampAccept(Entity &entity, uint8_t itemType, uint8_t fromSide) {
     if (itemType >= ITEM_TYPE_COUNT) {
@@ -42,7 +46,6 @@ static bool entityRampAccept(Entity &entity, uint8_t itemType, uint8_t fromSide)
 
 static void entityRampUpdate(Entity &entity) {
     const uint8_t speed = beltSpeed();
-    entity.animTicks = beltAnimTicks;
     for (uint8_t i = 0; i < MAX_ITEM_SLOTS; i++) {
         ItemSlot &s = entity.itemSlots[i];
         if (s.itemType == ITEM_NONE) {
@@ -85,11 +88,10 @@ static void entityRampDrawItems(Entity &entity) {
 }
 
 const EntityBehavior entityRampBehavior = {
-    .init = entityRampInit,
+    .sheet = &RAMP_SHEET,
+    .io = IO_IN(2),
     .update = entityRampUpdate,
-    .draw = entityDrawSprite,
-    .action = nullptr,
-    .onDestroy = nullptr,
+    .draw = nullptr,
     .accept = entityRampAccept,
     .drawOverlay = entityRampDrawItems,
 };

@@ -1,10 +1,10 @@
 #include "Menu.h"
 #include "Dialog.h"
+#include "Pictures.h"
 #include "../../config.h"
 #include "../game/Game.h"
 #include "../game/SaveGame.h"
 #include "../game/Sounds.h"
-#include "../sprites/ui.h"
 
 #define MENU_SAVE 0
 #define MENU_ALT 1
@@ -119,8 +119,8 @@ void drawMenu() {
     }
 
     int fy = MENU_Y + h - 11;
-    gfx_blit(SPR_BTN_PRIMARY, MENU_X + 4, fy, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
+    drawButton(Button::Do, MENU_X + 4, fy);
     gfx_text(MENU_X + 21, fy + 7, "OK", C_WHITE);
-    gfx_blit(SPR_BTN_SECONDARY, MENU_X + 50, fy, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
+    drawButton(Button::Turn, MENU_X + 50, fy);
     gfx_text(MENU_X + 67, fy + 7, "Close", C_WHITE);
 }

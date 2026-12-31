@@ -7,7 +7,7 @@
 #include "../game/Game.h"
 #include "../map/Map.h"
 
-// Behaviour per entity type, indexed by ENTITY_*. nullptr = no behaviour yet.
+// Behaviour per entity type, indexed by ENTITY_*. Only ENTITY_NONE has none.
 static const EntityBehavior *const BEHAVIORS[ENTITY_TYPE_COUNT] = {
     nullptr,                 // ENTITY_NONE
     &entityConveyorBehavior, // ENTITY_CONVEYOR
@@ -18,36 +18,23 @@ static const EntityBehavior *const BEHAVIORS[ENTITY_TYPE_COUNT] = {
     &entitySplitterBehavior, // ENTITY_SPLITTER
 };
 
-// Mirrors a frame (GRID_SIZE x GRID_SIZE, 4 bpp, the left pixel in the low nibble) into `out`.
-static void flipFrame(const uint8_t *in, uint8_t *out, uint8_t flip) {
-    const uint8_t rowBytes = GRID_SIZE / 2;
-    for (uint8_t i = 0; i < SPRITE_FRAME_BYTES; i++) {
-        if (flip == FLIP_V) {
-            out[i] = in[i ^ (SPRITE_FRAME_BYTES - rowBytes)]; // the rows the other way round
-        } else {
-            uint8_t b = in[i ^ (rowBytes - 1)]; // each row's bytes the other way round, and the pixels in them
-            out[i] = b << 4 | b >> 4;
-        }
-    }
+uint8_t entityIO(const Entity &entity) {
+    // Both halves (in, out) turn round by the direction, each within its 4 bits.
+    const uint8_t io = BEHAVIORS[entity.type]->io, d = entity.direction;
+    const uint8_t in = io >> 4, out = io & 0xF;
+    return ((in << d | in >> (4 - d)) & 0xF) << 4 | ((out << d | out >> (4 - d)) & 0xF);
 }
-static_assert(GRID_SIZE == 16, "flipFrame turns rows and bytes round with XOR: powers of two");
 
 void entityDrawSprite(Entity &entity) {
-    // The sprite holds the idle frames, then the working ones.
-    const bool working = entity.working && entity.workingFrames;
-    const uint8_t count = working ? entity.workingFrames : entity.idleFrames;
-    uint8_t frame = working ? entity.idleFrames : 0;
-    const uint8_t ticks = working ? entity.animTicks : beltAnimTicks;
-    if (ticks && count > 1) {
+    const SpriteSheet &sheet = *BEHAVIORS[entity.type]->sheet;
+    const bool working = entity.working && sheet.workingFrames;
+    const uint8_t count = working ? sheet.workingFrames : sheet.idleFrames;
+    const uint8_t ticks = working ? sheet.animTicks : beltAnimTicks;
+    uint8_t frame = sheet.first[entity.direction] + (working ? sheet.idleFrames : 0);
+    if (count > 1) {
         frame += (chgame.frameCount / ticks) % count;
     }
-    const uint8_t *sprite = entity.sprite + frame * SPRITE_FRAME_BYTES;
-    uint8_t flipped[SPRITE_FRAME_BYTES];
-    if (entity.flip) {
-        flipFrame(sprite, flipped, entity.flip);
-        sprite = flipped;
-    }
-    gfx_blit(sprite, entity.x * GRID_SIZE, mapScreenY(entity.y), GRID_SIZE, GRID_SIZE, SPRITE_TRANSPARENT);
+    drawTile(sheet.tiles, frame, entity.x * GRID_SIZE, mapScreenY(entity.y), sheet.flip[entity.direction]);
 }
 
 #define PROGRESS_COLOUR C_GREEN
@@ -84,7 +71,7 @@ void initEntities() {
     for (int i = 0; i < MAP_TILES_WIDTH; i++) {
         for (int j = 0; j < MAP_MAX_HEIGHT; j++) {
             if (getTileAt(i, j) == MAP_BAY_DOCK) {
-                placeEntity(i, j, ENTITY_RAMP);
+                placeEntity(i, j, ENTITY_RAMP, 0); // faces up, into the bay
             }
         }
     }
@@ -146,17 +133,12 @@ bool placeEntity(int x, int y, uint8_t entityType, uint8_t direction) {
         if (direction == DIRECTION_FROM_LAST) { // the way the last placed entity faces, or right
             direction = lastPlacedEntityIndex != ENTITY_MAP_NONE ? entities[lastPlacedEntityIndex].direction : 1;
         }
-        entities[firstFreeEntityIndex] = Entity{}; // drop items and IO left by the slot's previous entity
-        entities[firstFreeEntityIndex].type = entityType;
-        entities[firstFreeEntityIndex].x = x;
-        entities[firstFreeEntityIndex].y = y;
-        entities[firstFreeEntityIndex].direction = direction;
-
-        const EntityBehavior *b = BEHAVIORS[entityType];
-
-        if (b && b->init) {
-            b->init(entities[firstFreeEntityIndex]);
-        }
+        Entity &e = entities[firstFreeEntityIndex];
+        e = Entity{}; // drop the items left by the slot's previous entity
+        e.type = entityType;
+        e.x = x;
+        e.y = y;
+        e.direction = direction;
 
         entitiesMap[x][y] = firstFreeEntityIndex;
         lastPlacedEntityIndex = firstFreeEntityIndex;
@@ -170,31 +152,18 @@ void removeEntity(int x, int y) {
     if (!e) {
         return;
     }
-    const EntityBehavior *b = BEHAVIORS[e->type];
-    if (b && b->onDestroy) {
-        b->onDestroy(*e);
-    }
     e->type = ENTITY_NONE; // frees the slot, drawEntities skips it
     entitiesMap[x][y] = ENTITY_MAP_NONE;
 }
 
 void setEntityDirection(Entity &entity, uint8_t direction) {
-    if (entity.type == ENTITY_NONE || entity.type == ENTITY_RAMP) {
-        return;
-    }
-    entity.direction = direction & 3;
-    const EntityBehavior *b = BEHAVIORS[entity.type];
-    if (b && b->init) {
-        b->init(entity); // sprite and IO follow the direction; init leaves the item slots alone
+    if (entityCanRotate(entity)) {
+        entity.direction = direction & 3;
     }
 }
 
-void actionEntity(uint8_t entityIndex) {
-    const EntityBehavior *b = BEHAVIORS[entities[entityIndex].type];
-
-    if (b && b->action) {
-        b->action(entities[entityIndex]);
-    }
+void rotateEntity(Entity &entity) {
+    setEntityDirection(entity, entity.direction + 1);
 }
 
 Entity *getEntityAt(int x, int y) {
@@ -207,45 +176,33 @@ Entity *getEntityAt(int x, int y) {
     return nullptr;
 }
 
-bool entityPush(Entity &from, uint8_t dir, uint8_t itemType) {
-    dir &= 3;
-    if (itemType == ITEM_NONE || !(from.ioDirection & IO_OUT(dir))) {
-        return false;
+// The neighbour that takes `from`'s items on side `dir`: `from` outputs there and it takes input from that side.
+static Entity *pushTarget(const Entity &from, uint8_t dir) {
+    if (!(entityIO(from) & IO_OUT(dir))) {
+        return nullptr;
     }
     Entity *to = getEntityAt(from.x + DIR_DX[dir], from.y + DIR_DY[dir]);
-    uint8_t fromSide = (dir + 2) % 4; // the side of `to` facing `from`
-    if (!to || !(to->ioDirection & IO_IN(fromSide))) {
-        return false;
-    }
-    const EntityBehavior *b = BEHAVIORS[to->type];
-    return b && b->accept && b->accept(*to, itemType, fromSide);
+    return to && (entityIO(*to) & IO_IN((dir + 2) & 3)) ? to : nullptr;
+}
+
+bool entityPush(Entity &from, uint8_t dir, uint8_t itemType) {
+    Entity *to = pushTarget(from, dir);
+    return to && BEHAVIORS[to->type]->accept(*to, itemType, (dir + 2) & 3);
 }
 
 bool entityCanPush(const Entity &from, uint8_t dir, uint8_t itemType) {
-    dir &= 3;
-    if (itemType == ITEM_NONE || !(from.ioDirection & IO_OUT(dir))) {
-        return false;
+    const Entity *to = pushTarget(from, dir);
+    if (!to || to->type == ENTITY_RAMP) {
+        return to; // a ramp takes everything (and its accept sells it: not to be tried)
     }
-    const Entity *to = getEntityAt(from.x + DIR_DX[dir], from.y + DIR_DY[dir]);
-    uint8_t fromSide = (dir + 2) % 4;
-    if (!to || !(to->ioDirection & IO_IN(fromSide))) {
-        return false;
-    }
-    if (to->type == ENTITY_RAMP) {
-        return true; // a ramp takes everything (and its accept sells it: not to be tried)
-    }
-    const EntityBehavior *b = BEHAVIORS[to->type];
     Entity copy = *to; // the others only fill their own slots: try it on a copy
-    return b && b->accept && b->accept(copy, itemType, fromSide);
+    return BEHAVIORS[to->type]->accept(copy, itemType, (dir + 2) & 3);
 }
 
 void updateEntities() {
     for (int i = 0; i < MAX_ENTITIES; i++) {
         if (entities[i].type != ENTITY_NONE) {
-            const EntityBehavior *b = BEHAVIORS[entities[i].type];
-            if (b && b->update) {
-                b->update(entities[i]);
-            }
+            BEHAVIORS[entities[i].type]->update(entities[i]);
         }
     }
 }
@@ -263,18 +220,13 @@ void drawEntities() {
     for (int i = 0; i < MAX_ENTITIES; i++) {
         if (entities[i].type != ENTITY_NONE && isEntityOnScreen(entities[i])) {
             const EntityBehavior *b = BEHAVIORS[entities[i].type];
-            if (b && b->draw) {
-                b->draw(entities[i]);
-            }
+            (b->draw ? b->draw : entityDrawSprite)(entities[i]);
         }
     }
     // Second pass, so an item crossing into the next cell is not painted over by its belt.
     for (int i = 0; i < MAX_ENTITIES; i++) {
         if (entities[i].type != ENTITY_NONE && isEntityOnScreen(entities[i])) {
-            const EntityBehavior *b = BEHAVIORS[entities[i].type];
-            if (b && b->drawOverlay) {
-                b->drawOverlay(entities[i]);
-            }
+            BEHAVIORS[entities[i].type]->drawOverlay(entities[i]);
         }
     }
     gfx_resetClip();

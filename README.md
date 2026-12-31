@@ -41,7 +41,7 @@ drill, smelter or crusher for the item in the works, and a red dot in the corner
 (a drill, smelter, crusher or splitter with nowhere to put its item).
 
 The game code is in `DiamondMine/src/`: `game/` (money, stock, contracts, story, items, sounds), `map/`, `entities/`
-(drill, conveyor, splitter, ramp; smelter and crusher share `EntityProcessor`) and `ui/` (title screen, cursor and hotbar, messages, shop, menu).
+(drill, conveyor, splitter, ramp; smelter and crusher share `EntityProcessor`), `gfx/` (packed sprites) and `ui/` (title screen, cursor and hotbar, messages, shop, menu).
 
 ## Prerequisites
 
@@ -69,6 +69,9 @@ and generates the IntelliSense config (see below).
 bash scripts/build.sh          # compile for Rev1 -> build/DiamondMine.ino.bin (.hex/.elf/.chg)
 bash scripts/build.sh rev0     # compile for the legacy Rev0 board
 ```
+
+The scripts build with *USB: Upload only* (no `Serial`, which the game does not use: about 0.6 KB of flash less).
+In the Arduino IDE it is a setting in the *Tools* menu.
 
 VS Code: **Ctrl+Shift+B** (**Cmd+Shift+B** on macOS) builds. The sprite and scene headers the
 build uses are written by the CHGame UI Designer extension when you save (see [Sprites](#sprites)).
@@ -144,6 +147,32 @@ gfx_blit(SPR_STONE, x, y, SPR_STONE_W, SPR_STONE_H, -1);                      //
 gfx_blit(SPR_DRILL, x, y, SPR_DRILL_W, SPR_DRILL_H, SPRITE_TRANSPARENT);      // with see-through pixels
 gfx_blit(SPR_CONVEYOR[dir], x, y, SPR_CONVEYOR_W, SPR_CONVEYOR_H, -1);        // a .r4 sprite, dir 0..3
 ```
+
+### Packed tiles
+
+The 16x16 sprites of the map and the machines do not go into flash as they are: `PACK_TILES`
+(`src/gfx/SpritePack.h`) packs them while compiling, and `drawTile` draws them. A pack keeps every different row of
+pixels once (8 bytes) and 16 row numbers a frame, about half of the plain bitmaps, with nothing lost. So what a sprite
+costs is its *new* rows: animate only a part of it, keep the rest the same from frame to frame, and draw facing left
+(and down) as the mirror image. Nothing changes in the editor. A pack holds at most 256 different rows.
+
+Buttons and icons are drawn with `drawButton` and `drawIcon` (`src/ui/Pictures.h`). Don't include `ui.h` or `icons.h`
+in other files: each `.cpp` that does gets its own copy of the bitmaps.
+
+## Adding a machine
+
+A machine that turns one or two kinds of item into another one needs no code of its own, only entries in tables:
+
+1. `Entity.h`: `ENTITY_*` (add it at the end) and `ENTITY_TYPE_COUNT`; `Entity.cpp`: `BEHAVIORS`, `entityName`.
+2. `Items.h` / `Items.cpp`: new items, their sprite, name and price.
+3. `EntityProcessor.cpp`: `RECIPES`, `processTime`, its pack and `SpriteSheet`, and its `EntityBehavior`:
+   `PROCESSOR_IO_ONE` for one item, in at the back; `PROCESSOR_IO_TWO` for two, in at the back and both sides.
+   A machine with two kinds takes one of each and starts when it has both.
+4. `Pictures.cpp`: its icon; `Shop.cpp`: `SHOP_ENTITIES`; `Ui.cpp`: `HOTBAR` (its 5 machine slots are all taken);
+   `Game.cpp`: `entityUnlocked`, `entityPrice`.
+5. `SaveGame.cpp`: bump `SAVE_VERSION` (saves of the version before are not read).
+
+It costs about 1 KB of flash with its sprites, and a few bytes of RAM: `Entity` is the same 8 bytes for every type.
 
 ## Sound and music
 

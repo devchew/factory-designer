@@ -1,0 +1,35 @@
+#include "Pictures.h"
+#include "../sprites/icons.h"
+#include "../sprites/ui.h"
+
+#define BUTTON_W 16 // all four pictures are this size
+#define BUTTON_H 10
+
+void drawButton(Button button, int x, int y) {
+    const uint8_t *sprite;
+    if (button == Button::Start) {
+        sprite = SPR_BUTTON_START;
+    } else if (button == Button::Select) {
+        sprite = SPR_BUTTON_SELECT;
+    } else {
+        sprite = (button == Button::Do) == swapAB ? SPR_BUTTON_A : SPR_BUTTON_B;
+    }
+    gfx_blit(sprite, x, y, BUTTON_W, BUTTON_H, SPRITE_TRANSPARENT);
+}
+
+static const uint8_t *const ICONS[] = {
+    nullptr,       // ENTITY_NONE
+    SPR_CONVEYOR,  // ENTITY_CONVEYOR
+    SPR_DRILL,     // ENTITY_DRILL
+    SPR_SMELTER,   // ENTITY_SMELTER
+    nullptr,       // ENTITY_RAMP: never in the hotbar or the shop
+    SPR_CRUSHER,   // ENTITY_CRUSHER
+    SPR_SPLITTER,  // ENTITY_SPLITTER
+    SPR_DYNAMITE,  // ICON_DYNAMITE
+    SPR_DEMOLISH,  // ICON_DEMOLISH
+};
+static_assert(sizeof(ICONS) / sizeof(ICONS[0]) == ICON_COUNT, "an icon for every machine");
+
+void drawIcon(uint8_t icon, int x, int y) {
+    gfx_blit(ICONS[icon], x, y, 8, 8, SPRITE_TRANSPARENT);
+}

@@ -1,11 +1,11 @@
 #include "Title.h"
+#include "Pictures.h"
 #include "../../config.h"
 #include "../entities/Entity.h"
 #include "../game/Game.h"
 #include "../game/SaveGame.h"
 #include "../game/Sounds.h"
 #include "../map/Map.h"
-#include "../sprites/ui.h"
 
 #define TITLE_ROWS 8        // rows on screen, the whole of it: no hotbar here
 #define TITLE_SCROLL 1      // the map's first row on screen: the loading bay's docks, its roof is cut off
@@ -104,7 +104,7 @@ void drawTitle() {
 
     drawLockedLand(FENCE_Y, 128 - FENCE_Y, true);
     gfx_fillRoundRect(20, 108, 82, 16, 3, C_DARK_EARTH);
-    gfx_blit(SPR_BUTTON_START, 23, 111, SPR_BUTTON_START_W, SPR_BUTTON_START_H, SPRITE_TRANSPARENT);
+    drawButton(Button::Start, 23, 111);
     gfx_text(40, 112, canContinue ? "Continue" : "Start game", C_WHITE);
     gfx_setFont(gameFont);
 }

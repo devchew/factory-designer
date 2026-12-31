@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include "../../config.h"
 #include "../game/Items.h"
+#include "../gfx/SpritePack.h"
 #include "../map/Map.h"
 
 // One for every cell a machine can stand on, and the ramps: the player never runs out.
@@ -21,10 +22,11 @@
 #define MAX_ITEM_SLOTS 2 // Max number of item slots per entity
 
 struct ItemSlot {
-    uint8_t itemType = ITEM_NONE; // 0 = empty
-    uint8_t progress = 0;         // 0-255, for processing items (e.g., crushing)
-    uint8_t inDir = 0;            // direction it was moving when it came in (0 up .. 3 left); belts draw its path from it
+    uint8_t itemType : 6; // 0 = empty
+    uint8_t inDir : 2;    // direction it was moving when it came in (0 up .. 3 left); belts draw its path from it
+    uint8_t progress;     // 0-255, for processing items (e.g., crushing)
 };
+static_assert(ITEM_TYPE_COUNT <= 1 << 6, "an item's type has 6 bits in an ItemSlot");
 
 // each direction is a bitmask, so we can combine them to represent multiple directions
 // first 4 bits are for input directions, next 4 bits are for output directions
@@ -48,45 +50,44 @@ constexpr uint8_t OUTPUT_LEFT = 8;  // b00001000
 static const int8_t DIR_DX[4] = {0, 1, 0, -1};
 static const int8_t DIR_DY[4] = {-1, 0, 1, 0};
 
-// Sprites that are mirror images of others are not kept in flash: the other one is drawn mirrored.
-#define FLIP_NONE 0
-#define FLIP_H 1 // left <-> right: a machine facing left, from the one facing right
-#define FLIP_V 2 // top <-> bottom: facing down, from the one facing up
-
-// The defaults are all 0, so `entities` costs no flash (one that is not would put the whole array in there).
+// Only what cannot be worked out from the type and the direction: sprites, sides and times are in the behaviours, in
+// flash. All 0 is an empty one, so `entities` costs no flash either.
 struct Entity {
-    uint8_t type = ENTITY_NONE;
-    uint8_t x = 0, y = 0;
-    uint8_t direction = 0;            // 0: up, 1: right, 2: down, 3: left
-    const uint8_t *sprite = nullptr;  // Pointer to the sprite data for this entity: frame 0 of an animated one (SPR_X[0])
-    uint8_t idleFrames = 0;           // the first frames of `sprite`, looped while not working; 0 = holds the first working frame
-    uint8_t workingFrames = 0;        // the frames after them, looped while working; 0 = looks the same as idle
-    uint8_t animTicks = 0;            // game frames per working frame, 0 = holds the first one; the idle ones run at beltAnimTicks
-    bool working = false;             // which of the two loops is drawn
-
+    uint8_t type; // ENTITY_*
+    uint8_t x, y;
+    uint8_t direction : 2; // 0: up, 1: right, 2: down, 3: left
+    uint8_t working : 1;   // which of the two loops of its sheet is drawn
+    uint8_t turn : 1;      // splitter: the side the next item goes to, 0 left, 1 right
     ItemSlot itemSlots[MAX_ITEM_SLOTS];
-    uint8_t ioDirection = ItemDirection::NONE; // Direction from which items are accepted
-    uint8_t flip = FLIP_NONE;                  // FLIP_*: how `sprite` is mirrored when drawn
 };
 
-static_assert(sizeof(void *) != 4 || sizeof(Entity) == 20, "there are MAX_ENTITIES of these in RAM");
+static_assert(sizeof(Entity) == 8, "there are MAX_ENTITIES of these in RAM");
+
+// How a machine looks: its frames in a pack, for each direction the idle ones, then the working ones.
+struct SpriteSheet {
+    TileSet tiles;
+    uint8_t first[4];      // its first frame, by direction
+    uint8_t flip[4];       // FLIP_*, by direction
+    uint8_t idleFrames;    // looped at the belts' pace while not working; 0 = holds the first working frame
+    uint8_t workingFrames; // looped while working; 0 = looks the same as idle
+    uint8_t animTicks;     // game frames per working frame
+};
 
 struct EntityBehavior {
-    void (*init)(Entity &e);
+    const SpriteSheet *sheet;
+    uint8_t io; // the sides it takes items from and puts them out to (IO_IN, IO_OUT) while it faces up; they turn with it
     void (*update)(Entity &e);
-    void (*draw)(Entity &e);
-    void (*action)(Entity &e);    // nullptr = no action
-    void (*onDestroy)(Entity &e); // nullptr = no action
+    void (*draw)(Entity &e); // nullptr = entityDrawSprite
     // Takes `itemType` coming in from side `fromSide` into its own slots; false = no room.
-    // entityPush has already checked the IO masks. nullptr = accepts nothing.
+    // entityPush has already checked the sides. nullptr = accepts nothing.
     bool (*accept)(Entity &e, uint8_t itemType, uint8_t fromSide);
     void (*drawOverlay)(Entity &e); // drawn after every entity, e.g. items on belts
 };
 
-// Bytes of one 16x16 frame of a sprite (4 bpp).
-#define SPRITE_FRAME_BYTES (GRID_SIZE * GRID_SIZE / 2)
-// Shared draw: blits entity.sprite at the entity's cell, its frame picked from the idle or the working ones
-// by the game's frame count, so every entity at the same pace is in step (belts line up). Use as EntityBehavior::draw.
+// The sides (IO_IN, IO_OUT) of an entity as it faces now.
+uint8_t entityIO(const Entity &entity);
+// Draws the entity at its cell from its sheet, its frame picked from the idle or the working ones by the game's
+// frame count, so every entity at the same pace is in step (belts line up).
 void entityDrawSprite(Entity &entity);
 // Alt mode (altMode, Game.h) only, for a drawOverlay: a progress bar along the bottom of the cell,
 // `done` of `total`; and a red dot in its top right corner for an output that is stuck.
@@ -110,8 +111,9 @@ bool placeEntity(int x, int y, uint8_t entityType, uint8_t direction = DIRECTION
 void removeEntity(int x, int y);
 // Turns the entity to face `direction` (0 up .. 3 left); its items stay. The ramps keep facing up.
 void setEntityDirection(Entity &entity, uint8_t direction);
-void actionEntity(uint8_t entityIndex);
-// Whether actionEntity turns it: every machine but the ramps.
+// Turns it a quarter clockwise.
+void rotateEntity(Entity &entity);
+// Whether it can be turned: every machine but the ramps.
 inline bool entityCanRotate(const Entity &entity) {
     return entity.type != ENTITY_RAMP;
 }

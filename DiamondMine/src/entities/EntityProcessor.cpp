@@ -1,128 +1,122 @@
 #include "EntityProcessor.h"
 #include "../map/Map.h"
+#define const constexpr // for PACK_TILES, see SpritePack.h
 #include "../sprites/crusher.h"
 #include "../sprites/smelter.h"
+#undef const
 
-// itemSlots[0]: the item being processed, its progress counts frames; itemSlots[1]: the result waiting to go out.
-
-struct Processor {
-    uint8_t (*recipe)(uint8_t itemType); // the result of an item; ITEM_NONE = not taken
-    uint8_t time;                        // frames per item
-    uint8_t animTicks;                   // game frames per animation frame while it works
-    uint8_t idleFrames, workingFrames;   // how each sprite's frames are split: idle first, then working (Entity.h)
-    const uint8_t *sprites[4];           // by direction: the output side faces that way. Left is always right mirrored;
-                                         // down is up mirrored if it has the same sprite.
+// What goes in and what comes out. A machine that needs two items lists both, in any order, and takes them from
+// its back and its sides; the others have ITEM_NONE as the second one.
+struct Recipe {
+    uint8_t machine;
+    uint8_t in[2];
+    uint8_t out;
+};
+static const Recipe RECIPES[] = {
+    {ENTITY_SMELTER, {ITEM_IRON_ORE, ITEM_NONE}, ITEM_IRON_BAR},
+    {ENTITY_SMELTER, {ITEM_COPPER_ORE, ITEM_NONE}, ITEM_COPPER_BAR},
+    {ENTITY_SMELTER, {ITEM_CRUSHED_SILVER, ITEM_NONE}, ITEM_SILVER_BAR},
+    {ENTITY_CRUSHER, {ITEM_SILVER_ORE, ITEM_NONE}, ITEM_CRUSHED_SILVER},
 };
 
-#define SMELTER_IDLE_FRAMES 2
-#define SMELTER_WORKING_FRAMES 2
-#define CRUSHER_IDLE_FRAMES 2
-#define CRUSHER_WORKING_FRAMES 2
-
-// Every sprite drawn must have all the frames, or the draw would read past the sprite.
-#define HAS_FRAMES(sprite, count) (sprite##_U_FRAMES >= (count) && sprite##_R_FRAMES >= (count))
-static_assert(HAS_FRAMES(SPR_SMELTER, SMELTER_IDLE_FRAMES + SMELTER_WORKING_FRAMES) && SPR_SMELTER_D_FRAMES >= SMELTER_IDLE_FRAMES + SMELTER_WORKING_FRAMES, "a smelter sprite has too few frames");
-static_assert(HAS_FRAMES(SPR_CRUSHER, CRUSHER_IDLE_FRAMES + CRUSHER_WORKING_FRAMES), "a crusher sprite has too few frames");
-
-static const Processor SMELTER = {
-    smeltResult,
-    150, // 2.5 s at 60 FPS
-    8,   // the glow flickers
-    SMELTER_IDLE_FRAMES,
-    SMELTER_WORKING_FRAMES,
-    {SPR_SMELTER_U[0], SPR_SMELTER_R[0], SPR_SMELTER_D[0], SPR_SMELTER_R[0]},
-};
-
-static const Processor CRUSHER = {
-    crushResult,
-    120, // 2 s at 60 FPS
-    5,   // the rollers turn
-    CRUSHER_IDLE_FRAMES,
-    CRUSHER_WORKING_FRAMES,
-    {SPR_CRUSHER_U[0], SPR_CRUSHER_R[0], SPR_CRUSHER_U[0], SPR_CRUSHER_R[0]},
-};
-
-static const Processor &processorOf(const Entity &entity) {
-    return entity.type == ENTITY_CRUSHER ? CRUSHER : SMELTER;
+// Frames per item, by machine. At most 255: the progress is one byte.
+static uint8_t processTime(const Entity &entity) {
+    return entity.type == ENTITY_CRUSHER ? 120 : 150; // 2 s, 2.5 s at 60 FPS
 }
 
-static void entityProcessorInit(Entity &entity) {
-    const Processor &p = processorOf(entity);
-    const uint8_t d = entity.direction & 3;
-    entity.sprite = p.sprites[d];
-    entity.flip = d == 3 ? FLIP_H : d == 2 && p.sprites[2] == p.sprites[0] ? FLIP_V : FLIP_NONE;
-    entity.idleFrames = p.idleFrames;
-    entity.workingFrames = p.workingFrames;
-    entity.animTicks = p.animTicks;
-    entity.ioDirection = IO_OUT(entity.direction) | IO_IN((entity.direction + 2) & 3); // in at the back, out at the front
+// itemSlots[i].itemType: the ingredient in[i] of the recipe; itemSlots[0].progress: frames done.
+// The result waiting to go out has no slot of its own (it would cost every entity 2 bytes of RAM): it is kept in
+// the progress of the second one, which has no other use here.
+#define processorOut(e) ((e).itemSlots[1].progress)
+
+// The recipe with `a` and `b` in its two places. ITEM_NONE in one that needs an item: still to come, if `partly`.
+static const Recipe *findRecipe(uint8_t machine, uint8_t a, uint8_t b, bool partly) {
+    for (const Recipe &r : RECIPES) {
+        if (r.machine == machine && (r.in[0] == a || (partly && a == ITEM_NONE)) && (r.in[1] == b || (partly && b == ITEM_NONE))) {
+            return &r;
+        }
+    }
+    return nullptr;
 }
 
 static void entityProcessorUpdate(Entity &entity) {
-    ItemSlot &in = entity.itemSlots[0];
-    ItemSlot &out = entity.itemSlots[1];
-    entity.working = in.itemType != ITEM_NONE;
+    ItemSlot *in = entity.itemSlots;
+    const Recipe *recipe = in[0].itemType == ITEM_NONE ? nullptr : findRecipe(entity.type, in[0].itemType, in[1].itemType, false);
+    entity.working = recipe != nullptr;
 
-    if (out.itemType == ITEM_NONE) {
-        if (in.itemType == ITEM_NONE) {
+    if (processorOut(entity) == ITEM_NONE) {
+        if (!recipe || ++in[0].progress < processTime(entity)) {
             return;
         }
-        const Processor &p = processorOf(entity);
-        if (++in.progress < p.time) {
-            return;
-        }
-        out.itemType = p.recipe(in.itemType);
-        out.progress = 0;
-        in = ItemSlot{};
+        in[0] = in[1] = ItemSlot{};
+        processorOut(entity) = recipe->out;
     }
-    // The result goes out at once, or waits for room (and the next item waits for it).
-    if (entityPush(entity, entity.direction, out.itemType)) {
-        out = ItemSlot{};
+    // The result goes out at once, or waits for room (and the next items wait for it).
+    if (entityPush(entity, entity.direction, processorOut(entity))) {
+        processorOut(entity) = ITEM_NONE;
     }
 }
 
-static void entityProcessorAction(Entity &entity) {
-    entity.direction = (entity.direction + 1) & 3; // rotate clockwise
-    entityProcessorInit(entity);                   // update sprite and IO direction
-}
-
-// Takes one item at a time, at its back (entityPush has checked the side), if its recipe has a use for it.
+// Takes an item (entityPush has checked the side) into the first free place where some recipe, together with what
+// is already in, has a use for it.
 static bool entityProcessorAccept(Entity &entity, uint8_t itemType, uint8_t fromSide) {
-    if (entity.itemSlots[0].itemType != ITEM_NONE || processorOf(entity).recipe(itemType) == ITEM_NONE) {
+    ItemSlot *in = entity.itemSlots;
+    const uint8_t a = in[0].itemType, b = in[1].itemType;
+    if (a == ITEM_NONE && findRecipe(entity.type, itemType, b, true)) {
+        in[0].itemType = itemType;
+    } else if (b == ITEM_NONE && findRecipe(entity.type, a, itemType, true)) {
+        in[1].itemType = itemType;
+    } else {
         return false;
     }
-    entity.itemSlots[0].itemType = itemType;
-    entity.itemSlots[0].progress = 0;
     return true;
 }
 
 // Alt mode: the progress bar, and the dot while the finished item cannot go out.
 static void entityProcessorOverlay(Entity &entity) {
-    const ItemSlot &in = entity.itemSlots[0];
-    if (in.itemType != ITEM_NONE) {
-        entityDrawProgress(entity, in.progress, processorOf(entity).time);
-    }
-    if (entity.itemSlots[1].itemType != ITEM_NONE) {
+    entityDrawProgress(entity, entity.itemSlots[0].progress, processTime(entity));
+    if (processorOut(entity) != ITEM_NONE) {
         entityDrawBlocked(entity);
     }
 }
 
-const EntityBehavior entitySmelterBehavior = {
-    .init = entityProcessorInit,
-    .update = entityProcessorUpdate,
-    .draw = entityDrawSprite,
-    .action = entityProcessorAction,
-    .onDestroy = nullptr,
-    .accept = entityProcessorAccept,
-    .drawOverlay = entityProcessorOverlay,
+// Every frame of a machine's sprites: 2 idle ones, then 2 working ones, for each direction drawn.
+#define PROCESSOR_FRAMES 4
+#define ART_FRAMES(sprite) sprite[0], sprite[1], sprite[2], sprite[3]
+
+static_assert(SPR_SMELTER_U_FRAMES == PROCESSOR_FRAMES && SPR_SMELTER_R_FRAMES == PROCESSOR_FRAMES && SPR_SMELTER_D_FRAMES == PROCESSOR_FRAMES, "every frame of the smelter is in its pack");
+static constexpr const uint8_t *SMELTER_ART[] = {ART_FRAMES(SPR_SMELTER_U), ART_FRAMES(SPR_SMELTER_R), ART_FRAMES(SPR_SMELTER_D)};
+PACK_TILES(SMELTER_PACK, SMELTER_ART);
+static const SpriteSheet SMELTER_SHEET = {
+    .tiles = SMELTER_PACK,
+    .first = {0, 4, 8, 4}, // left is right mirrored
+    .flip = {FLIP_NONE, FLIP_NONE, FLIP_NONE, FLIP_H},
+    .idleFrames = 2,
+    .workingFrames = 2,
+    .animTicks = 8, // the glow flickers
 };
 
-// The same code: processorOf tells them apart.
-const EntityBehavior entityCrusherBehavior = {
-    .init = entityProcessorInit,
-    .update = entityProcessorUpdate,
-    .draw = entityDrawSprite,
-    .action = entityProcessorAction,
-    .onDestroy = nullptr,
-    .accept = entityProcessorAccept,
-    .drawOverlay = entityProcessorOverlay,
+static_assert(SPR_CRUSHER_U_FRAMES == PROCESSOR_FRAMES && SPR_CRUSHER_R_FRAMES == PROCESSOR_FRAMES, "every frame of the crusher is in its pack");
+static constexpr const uint8_t *CRUSHER_ART[] = {ART_FRAMES(SPR_CRUSHER_U), ART_FRAMES(SPR_CRUSHER_R)};
+PACK_TILES(CRUSHER_PACK, CRUSHER_ART);
+static const SpriteSheet CRUSHER_SHEET = {
+    .tiles = CRUSHER_PACK,
+    .first = {0, 4, 0, 4}, // down is up mirrored, left is right mirrored
+    .flip = {FLIP_NONE, FLIP_NONE, FLIP_V, FLIP_H},
+    .idleFrames = 2,
+    .workingFrames = 2,
+    .animTicks = 5, // the rollers turn
 };
+
+// The machines share the code; processTime and RECIPES tell them apart by type.
+#define PROCESSOR(sheet_, io_)                 \
+    {                                          \
+        .sheet = &sheet_,                      \
+        .io = io_,                             \
+        .update = entityProcessorUpdate,       \
+        .draw = nullptr,                       \
+        .accept = entityProcessorAccept,       \
+        .drawOverlay = entityProcessorOverlay, \
+    }
+const EntityBehavior entitySmelterBehavior = PROCESSOR(SMELTER_SHEET, PROCESSOR_IO_ONE);
+const EntityBehavior entityCrusherBehavior = PROCESSOR(CRUSHER_SHEET, PROCESSOR_IO_ONE);

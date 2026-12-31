@@ -83,8 +83,8 @@ require_rosetta() {
 # fqbn_for <rev1|rev0>
 fqbn_for() {
   case "${1:-rev1}" in
-    rev1|rev1.5) echo "CHGame:ch32v:rev1" ;;
-    rev0)        echo "CHGame:ch32v:rev0" ;;
+    rev1|rev1.5) echo "CHGame:ch32v:rev1:usb=uploadonly" ;;
+    rev0)        echo "CHGame:ch32v:rev0:usb=uploadonly" ;;
     *) echo "error: unknown board '$1' (use rev1 or rev0)" >&2; return 1 ;;
   esac
 }

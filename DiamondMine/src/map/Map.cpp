@@ -1,24 +1,36 @@
 #include "Map.h"
+#include "../gfx/SpritePack.h"
+#define const constexpr // for PACK_TILES, see SpritePack.h
 #include "../sprites/map.h"
 #include "../sprites/loading_bay.h"
+#undef const
 
 // Size of the loading bay in cells.
 #define LOADING_BAY_W (SPR_LOADING_BAY_W / GRID_SIZE)
 #define LOADING_BAY_H (SPR_LOADING_BAY_H / GRID_SIZE)
 static_assert(LOADING_BAY_Y + LOADING_BAY_H == LOADING_BAY_ROWS, "LOADING_BAY_ROWS follows the sprite");
 
-// Sprite per tile type, indexed by MAP_*.
-static const uint8_t *const SPR_TILES[MAP_TILE_COUNT] = {
+// The ground, by MAP_*. The loading bay is one picture, see drawLoadingBay.
+static constexpr const uint8_t *TILE_ART[MAP_TILE_COUNT] = {
     SPR_EMPTY,           // MAP_EMPTY
     SPR_STONE,           // MAP_STONE
     SPR_IRON,            // MAP_IRON
-    nullptr,             // MAP_BAY: drawn as one sprite, see drawLoadingBay
-    nullptr,             // MAP_BAY_DOCK
+    SPR_EMPTY,           // MAP_BAY: under the picture
+    SPR_EMPTY,           // MAP_BAY_DOCK
     SPR_DEPOSIT_COAL,    // MAP_COAL
     SPR_DEPOSIT_COPPER,  // MAP_COPPER
     SPR_DEPOSIT_DIAMOND, // MAP_DIAMOND
     SPR_DEPOSIT_SILVER,  // MAP_SILVER
 };
+PACK_TILES(TILE_PACK, TILE_ART);
+
+// The loading bay cut into tiles, left to right, top to bottom.
+#define BAY_ROW_BYTES (SPR_LOADING_BAY_W / 2)
+#define BAY_TILE(x, y) (SPR_LOADING_BAY + (y) * GRID_SIZE * BAY_ROW_BYTES + (x) * TILE_ROW_BYTES)
+#define BAY_TILES(y) BAY_TILE(0, y), BAY_TILE(1, y), BAY_TILE(2, y), BAY_TILE(3, y), BAY_TILE(4, y), BAY_TILE(5, y), BAY_TILE(6, y), BAY_TILE(7, y)
+static constexpr const uint8_t *BAY_ART[] = {BAY_TILES(0), BAY_TILES(1)};
+static_assert(LOADING_BAY_W == 8 && LOADING_BAY_H == 2, "every tile of the loading bay is in its pack");
+PACK_TILES_STRIDE(BAY_PACK, BAY_ART, BAY_ROW_BYTES);
 
 // The plot, top to bottom, one row of MAP_TILES_WIDTH a line. The loading bay's rows are left
 // empty here: initMap puts it in. Poorer ore near the top, the diamonds at the far end.
@@ -96,10 +108,14 @@ void initMap() {
 }
 
 static void drawLoadingBay() {
-    if (!isRowVisible(LOADING_BAY_Y) && !isRowVisible(LOADING_BAY_Y + LOADING_BAY_H - 1)) {
-        return; // off screen
+    for (int j = 0; j < LOADING_BAY_H; j++) {
+        if (!isRowVisible(LOADING_BAY_Y + j)) {
+            continue;
+        }
+        for (int i = 0; i < LOADING_BAY_W; i++) {
+            drawTile(BAY_PACK, j * LOADING_BAY_W + i, (LOADING_BAY_X + i) * GRID_SIZE, mapScreenY(LOADING_BAY_Y + j), FLIP_NONE, -1);
+        }
     }
-    gfx_blit(SPR_LOADING_BAY, LOADING_BAY_X * GRID_SIZE, mapScreenY(LOADING_BAY_Y), SPR_LOADING_BAY_W, SPR_LOADING_BAY_H, -1);
 }
 
 void updateMap() {
@@ -128,7 +144,7 @@ void drawLockedLand(int y, int h, bool fence) {
 static void drawLockedRow(int j) {
     int y = mapScreenY(j);
     for (int i = 0; i < MAP_TILES_WIDTH; i++) {
-        gfx_blit(SPR_EMPTY, i * GRID_SIZE, y, GRID_SIZE, GRID_SIZE, -1);
+        drawTile(TILE_PACK, MAP_EMPTY, i * GRID_SIZE, y, FLIP_NONE, -1);
     }
     drawLockedLand(y, GRID_SIZE, j == currentMapHeight);
     if (j == currentMapHeight) {
@@ -154,9 +170,9 @@ void drawMap(uint8_t rows) {
             continue;
         }
         for (int i = 0; i < MAP_TILES_WIDTH; i++) {
-            const uint8_t *sprite = SPR_TILES[base_map[i][j]];
-            if (sprite) {
-                gfx_blit(sprite, i * GRID_SIZE, mapScreenY(j), GRID_SIZE, GRID_SIZE, -1);
+            const uint8_t tile = base_map[i][j];
+            if (tile != MAP_BAY && tile != MAP_BAY_DOCK) {
+                drawTile(TILE_PACK, tile, i * GRID_SIZE, mapScreenY(j), FLIP_NONE, -1);
             }
         }
     }

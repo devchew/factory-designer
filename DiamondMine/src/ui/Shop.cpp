@@ -1,17 +1,14 @@
 #include "Shop.h"
+#include "Pictures.h"
 #include "../../config.h"
 #include "../game/Game.h"
 #include "../game/SaveGame.h"
 #include "../game/Sounds.h"
 #include "../map/Map.h"
-#include "../sprites/icons.h"
-#include "../sprites/ui.h"
 
 // The rows of the shop, top to bottom.
 static const uint8_t SHOP_ENTITIES[] = {ENTITY_CONVEYOR, ENTITY_DRILL, ENTITY_SMELTER, ENTITY_SPLITTER, ENTITY_CRUSHER};
-static const uint8_t *const SHOP_ICONS[] = {SPR_CONVEYOR, SPR_DRILL, SPR_SMELTER, SPR_SPLITTER, SPR_CRUSHER};
 #define SHOP_ENTITY_COUNT (sizeof(SHOP_ENTITIES) / sizeof(SHOP_ENTITIES[0]))
-static_assert(sizeof(SHOP_ICONS) / sizeof(SHOP_ICONS[0]) == SHOP_ENTITY_COUNT, "an icon for every machine in the shop");
 #define SHOP_ROW_BELTS SHOP_ENTITY_COUNT
 #define SHOP_ROW_DYNAMITE (SHOP_ENTITY_COUNT + 1)
 #define SHOP_ROW_LAND (SHOP_ENTITY_COUNT + 2)
@@ -116,7 +113,7 @@ static void drawRow(uint8_t r) {
     gfx_fillRoundRect(2, y, 119, SHOP_ROW_H - 2, 2, selected ? C_SLATE : C_BLACK); // the right edge keeps the scroll arrows
     gfx_roundRect(2, y, 119, SHOP_ROW_H - 2, 2, frame);
 
-    char buf[24], *p;
+    char buf[28], *p; // the longest: "blows up a rock, have 255"
     const char *name;
     uint16_t price;
     if (r == SHOP_ROW_LAND) {
@@ -136,7 +133,7 @@ static void drawRow(uint8_t r) {
             fmtStr(p, "all yours");
         }
     } else if (r == SHOP_ROW_BELTS) {
-        gfx_blit(SPR_CONVEYOR, 6, y + 5, 8, 8, SPRITE_TRANSPARENT);
+        drawIcon(ENTITY_CONVEYOR, 6, y + 5);
         name = "Fast belts";
         price = beltUpgradePrice();
         p = fmtStr(buf, "speed ");
@@ -148,14 +145,14 @@ static void drawRow(uint8_t r) {
             fmtStr(p, ": the top");
         }
     } else if (r == SHOP_ROW_DYNAMITE) {
-        gfx_blit(SPR_DYNAMITE, 6, y + 5, SPR_DYNAMITE_W, SPR_DYNAMITE_H, SPRITE_TRANSPARENT);
+        drawIcon(ICON_DYNAMITE, 6, y + 5);
         name = "Dynamite";
         price = dynamitePrice();
         p = fmtStr(buf, "blows up a rock, have ");
         fmtInt(p, dynamite);
     } else {
         uint8_t type = SHOP_ENTITIES[r];
-        gfx_blit(SHOP_ICONS[r], 6, y + 5, 8, 8, SPRITE_TRANSPARENT);
+        drawIcon(type, 6, y + 5);
         name = entityName(type);
         price = entityPrice(type);
         p = fmtStr(buf, "have ");
@@ -205,8 +202,8 @@ void drawShop() {
     }
 
     gfx_fillRect(0, 116, 128, 12, C_STONE);
-    gfx_blit(SPR_BTN_PRIMARY, 1, 117, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
+    drawButton(Button::Do, 1, 117);
     gfx_text(18, 124, "Buy", C_WHITE);
-    gfx_blit(SPR_BTN_SECONDARY, 46, 117, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
+    drawButton(Button::Turn, 46, 117);
     gfx_text(65, 124, "Close", C_WHITE);
 }

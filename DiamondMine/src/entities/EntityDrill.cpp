@@ -1,32 +1,31 @@
 #include "EntityDrill.h"
 #include "../map/Map.h"
+#define const constexpr // for PACK_TILES, see SpritePack.h
 #include "../sprites/drill.h"
+#undef const
 
 // itemSlots[0] is the output buffer: one item. While it is empty, its progress counts frames to the next item.
 #define DRILL_TIME 120 // frames per item, 2 s at 60 FPS
 
-// Outputs where it points, takes input from the other three sides.
-static const uint8_t *const DRILL_SPRITES[4] = {
-    SPR_DRILL_U[0],
-    SPR_DRILL_R[0],
-    SPR_DRILL_D[0],
-    SPR_DRILL_L[0],
+// The bit turns while it drills; while its output waits it stands still on its first frame.
+#define DRILL_FRAMES 2
+static_assert(SPR_DRILL_U_FRAMES == DRILL_FRAMES && SPR_DRILL_R_FRAMES == DRILL_FRAMES && SPR_DRILL_D_FRAMES == DRILL_FRAMES && SPR_DRILL_L_FRAMES == DRILL_FRAMES,
+              "a drill sprite has too few frames, or some that are not drawn");
+static constexpr const uint8_t *DRILL_ART[] = {
+    SPR_DRILL_U[0], SPR_DRILL_U[1],
+    SPR_DRILL_R[0], SPR_DRILL_R[1],
+    SPR_DRILL_D[0], SPR_DRILL_D[1],
+    SPR_DRILL_L[0], SPR_DRILL_L[1],
 };
-#define DRILL_ANIM_TICKS 10 // the bit turns while it drills; it stands still while its output waits
-#define DRILL_IDLE_FRAMES 0 // stands still on its first working frame
-#define DRILL_WORKING_FRAMES 2
-#define DRILL_FRAMES (DRILL_IDLE_FRAMES + DRILL_WORKING_FRAMES)
-static_assert(SPR_DRILL_U_FRAMES >= DRILL_FRAMES && SPR_DRILL_R_FRAMES >= DRILL_FRAMES && SPR_DRILL_D_FRAMES >= DRILL_FRAMES && SPR_DRILL_L_FRAMES >= DRILL_FRAMES,
-              "a drill sprite has too few frames");
-
-// drill only outputs in the direction it is facing, so it accepts nothing.
-static void entityDrillInit(Entity &entity) {
-    entity.sprite = DRILL_SPRITES[entity.direction];
-    entity.idleFrames = DRILL_IDLE_FRAMES;
-    entity.workingFrames = DRILL_WORKING_FRAMES;
-    entity.animTicks = DRILL_ANIM_TICKS;
-    entity.ioDirection = IO_OUT(entity.direction);
-}
+PACK_TILES(DRILL_PACK, DRILL_ART);
+static const SpriteSheet DRILL_SHEET = {
+    .tiles = DRILL_PACK,
+    .first = {0, 2, 4, 6},
+    .flip = {},
+    .idleFrames = 0,
+    .workingFrames = DRILL_FRAMES,
+    .animTicks = 10,
+};
 
 static void entityDrillUpdate(Entity &entity) {
     ItemSlot &out = entity.itemSlots[0];
@@ -56,17 +55,11 @@ static void entityDrillOverlay(Entity &entity) {
     }
 }
 
-static void entityDrillAction(Entity &entity) {
-    entity.direction = (entity.direction + 1) & 3; // rotate clockwise
-    entityDrillInit(entity);                       // update sprite and IO direction
-}
-
 const EntityBehavior entityDrillBehavior = {
-    .init = entityDrillInit,
+    .sheet = &DRILL_SHEET,
+    .io = IO_OUT(0),
     .update = entityDrillUpdate,
-    .draw = entityDrawSprite,
-    .action = entityDrillAction,
-    .onDestroy = nullptr,
-    .accept = nullptr,
+    .draw = nullptr,
+    .accept = nullptr, // nothing comes in
     .drawOverlay = entityDrillOverlay,
 };

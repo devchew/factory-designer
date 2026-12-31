@@ -1,7 +1,7 @@
 #include "Dialog.h"
+#include "Pictures.h"
 #include "../../config.h"
 #include "../game/Sounds.h"
-#include "../sprites/ui.h"
 
 #define DIALOG_QUEUE 8
 #define TOAST_FRAMES 60 // drawn ones, 30 a second
@@ -76,7 +76,7 @@ void drawDialog() {
     // "A Next" / "A OK" in the corner
     const char *more = queueCount > 1 ? "Next" : "OK";
     int tw = gfx_textWidth(more);
-    gfx_blit(SPR_BTN_SECONDARY, x + w - tw - 22, y + h - 12, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
+    drawButton(Button::Turn, x + w - tw - 22, y + h - 12);
     gfx_text(x + w - tw - 5, y + h - 4, more, C_GOLD);
 }
 
