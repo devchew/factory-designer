@@ -1,4 +1,5 @@
 #include "Result.h"
+#include "Levels.h"
 #include "Pictures.h"
 #include "../../config.h"
 #include "../game/Game.h"
@@ -11,10 +12,18 @@ static uint8_t shownFrames = 0;
 void updateResult() {
     if (shownFrames < OPEN_FRAMES) {
         shownFrames++;
-    } else if (chgame.justPressed(BTN_DO) || chgame.justPressed(SELECT_BUTTON)) {
-        shownFrames = 0;
-        gameStop(); // the factory stays, to be improved
+        return;
     }
+    if (chgame.justPressed(BTN_TURN)) {
+        gameStop(); // the factory stays, to be improved
+    } else if (chgame.justPressed(SELECT_BUTTON)) {
+        openLevels();
+    } else if (hasNextLevel() && chgame.justPressed(BTN_DO)) {
+        openNextLevel();
+    } else {
+        return;
+    }
+    shownFrames = 0;
 }
 
 static char *fmtValue(char *buf, uint32_t value, Rating kind) {
@@ -44,16 +53,8 @@ void drawResult() {
     if (gamePhase() != Phase::Done) {
         return;
     }
-    const int x = 2, y = 9, w = 124, h = 86; // as a message (Dialog.cpp)
-    gfx_fillRoundRect(x + 2, y + 2, w, h, 3, C_BLACK);
-    gfx_fillRoundRect(x, y, w, h, 3, C_DARK_BLUE);
-    gfx_roundRect(x, y, w, h, 3, C_GOLD);
-    gfx_fillRect(x + 1, y + 1, w - 2, 10, C_DARK_EARTH);
-    bigText(x + 4, y + 2, "Order complete!", C_GOLD);
-
+    const int y = 16; // the bar below tells the buttons (Ui.cpp)
+    drawWindow(y, 72, "Order complete!");
     drawValue(y + 17, "Time", gameSeconds(), level.time, Rating::Stars);
     drawValue(y + 43, "Cost", gameCost(), level.cost, Rating::Coins);
-
-    drawButton(Button::Do, x + w - 50, y + h - 12);
-    gfx_text(x + w - 33, y + h - 5, "Improve", C_GOLD);
 }

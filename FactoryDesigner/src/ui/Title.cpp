@@ -3,7 +3,6 @@
 #include "Pictures.h"
 #include "../../config.h"
 #include "../entities/Entity.h"
-#include "../game/Game.h"
 #include "../game/Sounds.h"
 #include "../map/Map.h"
 
@@ -77,9 +76,6 @@ bool titleOpen() {
 void updateTitle() {
     if (chgame.justPressed(START_BUTTON)) {
         open = false;
-        startGame();
-        sfx(Sfx::Open);
-    } else if (chgame.justPressed(SELECT_BUTTON)) {
         openLevels();
     }
 }
@@ -96,10 +92,8 @@ void drawTitle() {
 
     drawWasteland(0, FENCE_Y, SCREEN_W, SCREEN_H - FENCE_Y);
     drawFenceAcross(0, FENCE_Y, SCREEN_W);
-    gfx_fillRoundRect(20, 103, 82, 24, 3, C_DARK_EARTH);
-    drawButton(Button::Start, 23, 104);
-    gfx_text(40, 105, "Start game", C_WHITE);
-    drawButton(Button::Select, 23, 115);
-    gfx_text(40, 116, "Levels", C_WHITE);
+    gfx_fillRoundRect(36, 107, 56, 15, 3, C_DARK_EARTH);
+    drawButton(Button::Start, 40, 109);
+    gfx_text(58, 110, "Start", C_WHITE);
     gfx_setFont(gameFont);
 }

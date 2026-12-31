@@ -20,7 +20,7 @@ void setup() {
     pal::setFx(SPRITE_TRANSPARENT, SPRITE_PALETTE[SPRITE_TRANSPARENT]);
     gfx_setFont(&CHGfx_Tiny3x5);    // default font: 3x5 pixels, y of gfx_text is the baseline
     initSounds();
-    openTitle(); // START goes on to the game
+    openTitle();
     chgame.setFrameRate(60);
 }
 
@@ -31,11 +31,11 @@ void loop() {
     }
     chgame.pollButtons();
 
-    if (levelsOpen()) { // over the title, which waits
+    if (levelsOpen()) {
         updateLevels();
     } else if (titleOpen()) {
         updateEntities(); // the factory behind the title
-        updateTitle();    // START: the game, from the next frame
+        updateTitle();    // START: the list of levels
     } else {
         updateUi();
         if (!uiPaused()) {
@@ -54,7 +54,9 @@ void loop() {
     }
     gfx_wait(); // the last frame has gone out: draw the next
     if (levelsOpen()) {
-        levelsReadCard(); // the card is on the screen's bus: only while no flush runs
+        levelsReadCard(); // the card is on the screen's bus: only while no flush runs. May start a level
+    }
+    if (levelsOpen()) {
         drawLevels();
         gfx_flushAsync();
         return;

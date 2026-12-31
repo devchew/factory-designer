@@ -1,27 +1,33 @@
 #include "Menu.h"
+#include "Briefing.h"
+#include "Levels.h"
 #include "Pictures.h"
 #include "../../config.h"
 #include "../game/Game.h"
 #include "../game/Sounds.h"
 
-#define MENU_RESUME 0
-#define MENU_CLEAR 1
-#define MENU_ALT 2
-#define MENU_SWAP 3
-#define MENU_SOUND 4
-#define MENU_MUSIC 5
-#define MENU_ROWS 6
-static const char *const NAMES[MENU_ROWS] = {"Resume", "Clear factory", "Alt mode", "Swap A/B", "Sound", "Music"};
+enum : uint8_t {
+    MENU_RESUME,
+    MENU_BRIEFING,
+    MENU_CLEAR,
+    MENU_LEVELS,
+    MENU_ALT,
+    MENU_SWAP,
+    MENU_SOUND,
+    MENU_MUSIC,
+    MENU_ROWS
+};
+static const char *const NAMES[MENU_ROWS] = {"Resume", "Briefing", "Clear factory", "Levels", "Alt mode", "Swap A/B", "Sound", "Music"};
 
 #define MENU_X 14
 #define MENU_W 100
-#define MENU_Y 10
-#define MENU_ROW_H 13
+#define MENU_Y 6
+#define MENU_ROW_H 11
 #define MENU_TOP (MENU_Y + 14) // the first row, under the title
 
 static bool open = false;
 static uint8_t row = 0;
-static bool confirmClear = false; // BTN_DO pressed once on "Clear factory": the next one does it
+static bool confirming = false; // BTN_DO pressed once on a row that takes the factory down: the next one does it
 
 bool menuOpen() {
     return open;
@@ -31,7 +37,7 @@ void openMenu() {
     open = true;
     sfx(Sfx::Open);
     row = 0;
-    confirmClear = false;
+    confirming = false;
 }
 
 void updateMenu() {
@@ -41,7 +47,7 @@ void updateMenu() {
         return;
     }
     if (chgame.justPressed(UP_BUTTON | DOWN_BUTTON)) {
-        confirmClear = false;
+        confirming = false;
         sfx(Sfx::Cursor);
     }
     if (chgame.justPressed(UP_BUTTON) && row > 0) {
@@ -62,12 +68,19 @@ void updateMenu() {
         setSoundOn(!soundOn());
     } else if (row == MENU_MUSIC) {
         setMusicOn(!musicOn());
-    } else if (confirmClear) {
+    } else if (row == MENU_BRIEFING) {
         open = false;
-        gameClear();
-        return;
+        openBriefing(false);
+    } else if (!confirming && gameHasMachines()) { // the last two take the factory down
+        confirming = true;
     } else {
-        confirmClear = true;
+        open = false;
+        if (row == MENU_CLEAR) {
+            gameClear();
+        } else {
+            openLevels();
+        }
+        return;
     }
     sfx(Sfx::Pick); // last: heard when the sound has just come on
 }
@@ -85,11 +98,11 @@ void drawMenu() {
     for (uint8_t r = 0; r < MENU_ROWS; r++) {
         int y = MENU_TOP + r * MENU_ROW_H;
         bool selected = r == row;
-        gfx_fillRoundRect(MENU_X + 3, y, MENU_W - 6, MENU_ROW_H - 2, 2, selected ? C_SLATE : C_DARK_BLUE);
+        gfx_fillRoundRect(MENU_X + 3, y, MENU_W - 6, MENU_ROW_H - 1, 2, selected ? C_SLATE : C_DARK_BLUE);
         if (selected) {
-            gfx_roundRect(MENU_X + 3, y, MENU_W - 6, MENU_ROW_H - 2, 2, C_GOLD);
+            gfx_roundRect(MENU_X + 3, y, MENU_W - 6, MENU_ROW_H, 2, C_GOLD);
         }
-        const bool sure = selected && confirmClear;
+        const bool sure = selected && confirming;
         bigText(MENU_X + 7, y + 2, !sure ? NAMES[r] : swapAB ? "Sure? B again"
                                                              : "Sure? A again",
                 sure ? C_RED : C_WHITE);

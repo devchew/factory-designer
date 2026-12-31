@@ -1,0 +1,6 @@
+name  A
+need  coal 1
+use belt
+time 1 2 3
+cost 1 2 3
+map

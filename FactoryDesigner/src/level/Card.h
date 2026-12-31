@@ -18,7 +18,6 @@ enum class CardState : uint8_t {
 
 #define CARD_MAX_LEVELS 32 // more files than that: the first ones by name
 #define LEVEL_FILE_CHARS 8 // a file's name, without .TXT
-#define LEVEL_NAME_CHARS 18
 
 // Wakes the card and lists its levels by file name. Reads the card. Call it again after any failure.
 CardState cardScan();
@@ -26,6 +25,16 @@ CardState cardState(); // of the last scan; NoCard once a read has failed since
 uint8_t cardLevelCount();
 // The file's name without .TXT, e.g. "01".
 void cardLevelFile(uint8_t index, char out[LEVEL_FILE_CHARS + 1]);
-// The level's name, from its `name` line; "" if there is none in the file's first 512 bytes. Reads the card:
-// false if it is gone (cardState is NoCard then), or if this file is damaged.
-bool cardLevelName(uint8_t index, char out[LEVEL_NAME_CHARS + 1]);
+// The level's name, from its `name` line; "" if there is none in the file's first 512 bytes. Cut to `size` - 1
+// characters. Reads the card: false if it is gone (cardState is NoCard then), or if this file is damaged.
+bool cardLevelName(uint8_t index, char *out, uint8_t size);
+
+#define LEVEL_FILE_BYTES 2048 // at most
+enum class CardRead : uint8_t {
+    Ok,
+    NoCard,  // it is gone; cardState says so too
+    TooLong, // over LEVEL_FILE_BYTES
+    Damaged,
+};
+// Hands a level file to `take` from its start to its end, up to 512 bytes at a time. Reads the card.
+CardRead cardReadLevel(uint8_t index, void (*take)(const char *text, uint16_t size, void *ctx), void *ctx);

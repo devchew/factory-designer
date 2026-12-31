@@ -1,19 +1,10 @@
 // The rules of a run (Game.cpp) with the real machines: the same factory must always take the same time.
 #include "../../FactoryDesigner/src/entities/Entity.h"
 #include "../../FactoryDesigner/src/game/Game.h"
-#include "../../FactoryDesigner/src/game/Sounds.h"
 #include "../../FactoryDesigner/src/level/Level.h"
-#include "../../FactoryDesigner/src/ui/Dialog.h"
-#include "../../FactoryDesigner/src/ui/Ui.h"
 #include <initializer_list>
 #include <stdio.h>
 #include <stdlib.h>
-
-void sfx(Sfx) {}
-void blinkLed(uint8_t) {}
-void dialogPush(const char *, const char *) {}
-void dialogToast(const char *) {}
-void initUi() {}
 
 #define CHECK(condition)                                           \
     do {                                                           \
@@ -29,7 +20,7 @@ struct Machine {
 };
 #define BELT ENTITY_CONVEYOR
 
-// On the built-in map 0. Coal goes straight up. Iron comes in from two sides: smelted on the right, and in the middle
+// On the map of tests/levels/good/SIM.TXT. Coal goes straight up. Iron comes in from two sides: smelted on the right, and in the middle
 // split in two, one half smelted, the other wasted. The two lines of bars meet below the third ramp.
 static const Machine FACTORY[] = {
     {8, 3, ENTITY_DRILL, 0},
@@ -111,8 +102,15 @@ static uint32_t run(bool hurry = false) {
     return ticks;
 }
 
-int main() {
-    startGame();
+int main(int argc, char **argv) {
+    static char text[2048];
+    FILE *f = argc == 2 ? fopen(argv[1], "rb") : nullptr;
+    CHECK(f);
+    LevelReader reader;
+    reader.feed(text, fread(text, 1, sizeof(text), f));
+    fclose(f);
+    CHECK(reader.finish() == LevelError::None);
+    startLevel();
     CHECK(gameCost() == 0);
     CHECK(!gameBuild(6, 4, BELT));          // rock
     CHECK(!gameBuild(0, 0, ENTITY_DRILL));  // no ore

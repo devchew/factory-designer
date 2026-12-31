@@ -33,6 +33,10 @@ inline int mapCell(int x, int y) {
 // `cells`: width * height characters, row by row, as in the level files:
 //   . earth   s rock   c coal   i iron ore   p copper ore   v silver ore   d diamonds   B bay   R its docks
 void loadMap(const char *cells, uint8_t width, uint8_t height);
+// The same row by row, as they come from a file: beginMap, then each row. The caller sees to it that they are as long as
+// the first and fit in MAP_MAX_CELLS.
+void beginMap();
+void addMapRow(const char *cells, uint8_t width);
 
 // ---- The view: the part of the map on screen. Around the map is a fence, and wasteland past it. ----
 

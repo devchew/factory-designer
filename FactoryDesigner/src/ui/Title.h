@@ -1,7 +1,8 @@
 #pragma once
 
 // The title screen: the game's name over a small factory that works by itself, on the game's own map and
-// entities (scenes/intro.chgscr is its sketch). START leaves it for the game (startGame), SELECT opens the list of levels (Levels.h) over it.
+// entities (scenes/intro.chgscr is its sketch).
+// START leaves it for the list of levels (Levels.h).
 
 void openTitle(); // overwrites the map and the entities
 bool titleOpen();

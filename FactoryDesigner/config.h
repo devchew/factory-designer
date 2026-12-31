@@ -28,6 +28,9 @@ extern bool swapAB;
 
 #define GRID_SIZE 16      // one cell of the map in pixels
 #define MAP_MAX_CELLS 240 // of the largest map: its width times its height, the loading bay's rows included
+#define MAP_MIN_WIDTH 8
+#define MAP_MIN_HEIGHT 6
+#define MAP_MAX_SIDE 32
 #define SCREEN_W 128
 #define SCREEN_H 128
 #define MAP_VIEW_H 98 // the part of the screen the map is on, from the top: the bottom bars start below it

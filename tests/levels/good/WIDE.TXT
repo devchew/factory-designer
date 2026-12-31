@@ -1,0 +1,18 @@
+; For trying out the scrolling, too.
+name  Wide map
+need  coal 15
+need  iron_bar 10
+use   belt drill smelter splitter crusher
+time  30 40 60
+cost  130 200 300
+map
+..................BBBBBB
+..................BBBRRR
+c.......................
+......................c.
+....s......p......s.....
+........................
+.i........s........v....
+........................
+......................s.
+v......................d

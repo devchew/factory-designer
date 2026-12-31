@@ -1,5 +1,5 @@
 // Card.cpp with CHSd's real FAT code on a PC. The card is an image file; N: only N reads work, then it is gone.
-//   card_test IMAGE|none [N]   prints the state, then "FILE|name" for each level
+//   card_test IMAGE|none [N]   prints "FILE|name|bytes checksum" for each level, then the state
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -23,6 +23,14 @@ bool read(uint32_t lba, uint8_t *dst) {
 }
 } // namespace sd
 
+static void add(const char *text, uint16_t size, void *ctx) {
+    uint32_t *sum = (uint32_t *)ctx;
+    sum[0] += size;
+    while (size--) {
+        sum[1] = sum[1] * 31 + (uint8_t)*text++;
+    }
+}
+
 int main(int argc, char **argv) {
     static const char *const STATES[] = {"Ok", "NoCard", "ExFat", "Unreadable", "NoFolder", "NoLevels"};
     if (strcmp(argv[1], "none")) {
@@ -36,13 +44,27 @@ int main(int argc, char **argv) {
     }
     cardScan();
     for (uint8_t i = 0; i < cardLevelCount(); i++) {
-        char file[LEVEL_FILE_CHARS + 1], name[LEVEL_NAME_CHARS + 1];
+        char file[LEVEL_FILE_CHARS + 1], name[18 + 1];
         cardLevelFile(i, file);
-        bool ok = cardLevelName(i, name);
+        bool ok = cardLevelName(i, name, sizeof(name));
         if (cardState() == CardState::NoCard) {
             break;
         }
-        printf("%s|%s\n", file, ok ? name : "!");
+        uint32_t sum[2] = {0, 0};
+        const CardRead read = cardReadLevel(i, add, sum);
+        if (cardState() == CardState::NoCard) {
+            if (read != CardRead::NoCard) {
+                puts("the read did not say so");
+            }
+            break;
+        }
+        static const char *const READS[] = {"", "NoCard", "TooLong", "Damaged"};
+        printf("%s|%s|", file, ok ? name : "!");
+        if (read == CardRead::Ok) {
+            printf("%u %u\n", (unsigned)sum[0], (unsigned)sum[1]);
+        } else {
+            puts(READS[(int)read]);
+        }
     }
     printf("%s %d\n", STATES[(int)cardState()], cardLevelCount());
 }

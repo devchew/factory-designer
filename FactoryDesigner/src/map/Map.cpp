@@ -67,15 +67,28 @@ static uint8_t tileFromChar(char c) {
     }
 }
 
-void loadMap(const char *cells, uint8_t width, uint8_t height) {
-    mapWidth = width;
-    mapHeight = height;
-    mapBayX = 0;
-    for (int i = 0; i < width * height; i++) {
-        tiles[i] = tileFromChar(cells[i]);
+void beginMap() {
+    mapHeight = 0;
+}
+
+void addMapRow(const char *cells, uint8_t width) {
+    if (mapHeight == 0) {
+        mapWidth = width;
+        mapBayX = 0;
+        while (mapBayX + LOADING_BAY_W < width && cells[mapBayX] != 'B') {
+            mapBayX++;
+        }
     }
-    while (mapBayX + LOADING_BAY_W < width && tiles[mapBayX] != MAP_BAY) {
-        mapBayX++;
+    for (uint8_t x = 0; x < width; x++) {
+        tiles[mapCell(x, mapHeight)] = tileFromChar(cells[x]);
+    }
+    mapHeight++;
+}
+
+void loadMap(const char *cells, uint8_t width, uint8_t height) {
+    beginMap();
+    for (uint8_t y = 0; y < height; y++) {
+        addMapRow(cells + y * width, width);
     }
 }
 

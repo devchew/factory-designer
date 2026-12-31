@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests that run on the PC: the levels' files, the SD card reader on card images, and the time a factory takes.
+# Tests that run on the PC: the level files and their reader, the SD card reader on card images, and the time a factory takes.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 require_cli
@@ -17,8 +17,13 @@ trap 'rm -rf "$WORK"' EXIT
 "$PYTHON" "$ROOT/tests/card/run.py" "$WORK/card_test" "$CHSD" "$WORK"
 
 SRC="$ROOT/FactoryDesigner/src"
-"${CXX:-c++}" -std=c++17 -Wall -Wextra -Wno-unused-parameter -g -fsanitize=address,undefined -I "$ROOT/tests/sim" \
-  "$ROOT/tests/sim/sim_test.cpp" "$SRC"/entities/*.cpp "$SRC"/game/Game.cpp "$SRC"/game/Items.cpp "$SRC"/map/Map.cpp \
-  "$SRC"/gfx/SpritePack.cpp -o "$WORK/sim_test"
-"$WORK/sim_test"
+GAME=("$SRC"/entities/*.cpp "$SRC"/game/Game.cpp "$SRC"/game/Items.cpp "$SRC"/level/Level.cpp "$SRC"/map/Map.cpp "$SRC"/gfx/SpritePack.cpp)
+build_game_test() { # NAME SOURCE
+  "${CXX:-c++}" -std=c++17 -Wall -Wextra -Wno-unused-parameter -g -fsanitize=address,undefined -I "$ROOT/tests/sim" \
+    "$2" "$ROOT/tests/sim/stubs.cpp" "${GAME[@]}" -o "$WORK/$1"
+}
+build_game_test level_test "$ROOT/tests/level/level_test.cpp"
+"$PYTHON" "$ROOT/tests/level/run.py" "$WORK/level_test" "$WORK"
+build_game_test sim_test "$ROOT/tests/sim/sim_test.cpp"
+"$WORK/sim_test" "$ROOT/tests/levels/good/SIM.TXT"
 echo "== All tests passed =="

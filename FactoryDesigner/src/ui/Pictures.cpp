@@ -1,4 +1,6 @@
 #include "Pictures.h"
+#include <string.h>
+#include "../level/Level.h"
 #include "../sprites/icons.h"
 #include "../sprites/ui.h"
 
@@ -46,6 +48,33 @@ int bigTextWidth(const char *s) {
     int w = gfx_textWidth(s);
     gfx_setFont(gameFont);
     return w;
+}
+
+void bigTextWrapped(int x, int y, const char *s, uint8_t c) {
+    char line[LEVEL_TEXT_COLS + 1];
+    while (uint8_t n = wrapLine(s, LEVEL_TEXT_COLS)) {
+        memcpy(line, s - n, n);
+        line[n] = 0;
+        bigText(x, y, line, c);
+        y += 9;
+    }
+}
+
+void drawWindow(int y, int h, const char *title) {
+    gfx_fillRoundRect(WINDOW_X + 2, y + 2, WINDOW_W, h, 3, C_BLACK); // shadow
+    gfx_fillRoundRect(WINDOW_X, y, WINDOW_W, h, 3, C_DARK_BLUE);
+    gfx_roundRect(WINDOW_X, y, WINDOW_W, h, 3, C_GOLD);
+    gfx_fillRect(WINDOW_X + 1, y + 1, WINDOW_W - 2, 10, C_DARK_EARTH);
+    bigText(WINDOW_X + 4, y + 2, title, C_GOLD);
+}
+
+void drawHintBar() {
+    gfx_fillRect(0, HINTS_Y, SCREEN_W, SCREEN_H - HINTS_Y, C_STONE);
+}
+
+void drawHint(Button button, int x, const char *text) {
+    drawButton(button, x, HINTS_Y + 1);
+    gfx_text(x + 17, HINTS_Y + 8, text, C_WHITE);
 }
 
 void drawRating(Rating kind, uint8_t rating, int x, int y) {

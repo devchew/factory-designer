@@ -1,15 +1,19 @@
 #include "Levels.h"
 #include "Pictures.h"
+#include <string.h>
+#include "Title.h"
 #include "../../config.h"
+#include "../game/Game.h"
 #include "../game/Sounds.h"
 #include "../level/Card.h"
+#include "../level/Level.h"
 
 #define ROW_H 20 // a line of the 5x7 font, then a line of the small one
 #define LIST_TOP 14
 #define VISIBLE 5 // rows on screen at once: the list scrolls with the selection
 
 static bool open = false;
-static uint8_t row = 0;
+static uint8_t row = 0; // the one picked, and then the level being played
 static uint8_t firstRow = 0;
 // Drawn frames until the card is read, 0 = it has been: one goes by first, to show that it is being read (a slow card
 // takes up to a second).
@@ -17,15 +21,42 @@ static uint8_t scanIn = 0;
 static bool namesWanted = false; // the rows on screen have changed
 static char names[VISIBLE][LEVEL_NAME_CHARS + 1];
 
+static bool loadWanted = false; // the picked one is to be read and started
+static const char *wrong = nullptr; // what is wrong with it: shown over the list
+static uint16_t wrongLine = 0;      // of the file, 0 = the whole of it
+
 static void startScan() {
     scanIn = 2;
-    row = firstRow = 0;
 }
 
 void openLevels() {
+    gameStop(); // the title's factory must not deliver to a running order
     open = true;
+    wrong = nullptr;
     startScan();
     sfx(Sfx::Open);
+}
+
+// Scrolls so that the picked row is on screen.
+static void showRow() {
+    const uint8_t first = row < firstRow ? row : row >= firstRow + VISIBLE ? row - VISIBLE + 1
+                                                                           : firstRow;
+    if (first != firstRow) {
+        firstRow = first;
+        namesWanted = true;
+    }
+}
+
+bool hasNextLevel() {
+    return row + 1 < cardLevelCount();
+}
+
+void openNextLevel() {
+    open = true;
+    row++;
+    namesWanted = true; // should it turn out to be a bad one
+    showRow();
+    loadWanted = true;
 }
 
 bool levelsOpen() {
@@ -33,20 +64,32 @@ bool levelsOpen() {
 }
 
 void updateLevels() {
-    if (chgame.justPressed(BTN_TURN) || chgame.justPressed(START_BUTTON) || chgame.justPressed(SELECT_BUTTON)) {
+    if (scanIn || loadWanted) {
+        return;
+    }
+    if (wrong) {
+        if (chgame.justPressed(BTN_DO) || chgame.justPressed(BTN_TURN)) {
+            wrong = nullptr;
+            sfx(Sfx::Close);
+        }
+        return;
+    }
+    if (chgame.justPressed(BTN_TURN)) {
         open = false;
+        openTitle();
         sfx(Sfx::Close);
         return;
     }
-    if (scanIn) {
-        return;
-    }
+    const uint8_t count = cardLevelCount();
     if (chgame.justPressed(BTN_DO)) {
-        startScan();
+        if (count == 0) {
+            startScan();
+        } else {
+            loadWanted = true;
+        }
         sfx(Sfx::Pick);
         return;
     }
-    const uint8_t count = cardLevelCount();
     if (count == 0 || !chgame.justPressed(UP_BUTTON | DOWN_BUTTON)) {
         return;
     }
@@ -56,12 +99,32 @@ void updateLevels() {
         row = row < count - 1 ? row + 1 : 0;
     }
     sfx(Sfx::Cursor);
-    uint8_t first = row < firstRow ? row : row >= firstRow + VISIBLE ? row - VISIBLE + 1
-                                                                     : firstRow;
-    if (first != firstRow) {
-        firstRow = first;
-        namesWanted = true;
+    showRow();
+}
+
+static void takeText(const char *text, uint16_t size, void *reader) {
+    ((LevelReader *)reader)->feed(text, size);
+}
+
+// Reads the picked level and starts it, or says what is wrong.
+static void load() {
+    LevelReader reader;
+    const CardRead read = cardReadLevel(row, takeText, &reader);
+    if (read == CardRead::NoCard) {
+        return; // message() tells
     }
+    wrongLine = 0;
+    if (read != CardRead::Ok) {
+        wrong = read == CardRead::TooLong ? "The file is over 2 KB" : "The file is damaged: copy it again";
+    } else if (reader.finish() != LevelError::None) {
+        wrong = levelErrorText(reader.error());
+        wrongLine = reader.errorLine();
+    } else {
+        open = false;
+        startLevel();
+        return;
+    }
+    sfx(Sfx::Deny);
 }
 
 void levelsReadCard() {
@@ -70,14 +133,24 @@ void levelsReadCard() {
             return;
         }
         cardScan();
+        if (row >= cardLevelCount()) {
+            row = firstRow = 0;
+        }
         namesWanted = true;
+    }
+    if (loadWanted) {
+        loadWanted = false;
+        load();
+        if (!open) {
+            return;
+        }
     }
     if (!namesWanted) {
         return;
     }
     namesWanted = false;
     for (uint8_t i = 0; i < VISIBLE; i++) {
-        cardLevelName(firstRow + i, names[i]); // "" past the end of the list, and for a bad file
+        cardLevelName(firstRow + i, names[i], sizeof(names[i])); // "" past the end of the list, and for a bad file
     }
 }
 
@@ -87,7 +160,7 @@ static const char *message() {
     }
     switch (cardState()) {
     case CardState::NoCard:
-        return "No SD card.\n\nThe levels are on\nit: put it in and\npress Reload.";
+        return "No SD card.\n\nThe levels are on\nit: put it in and\npress Try again.";
     case CardState::ExFat:
         return "This card is exFAT.\n\nFormat it as FAT32\nand copy the\nlevels again.";
     case CardState::Unreadable:
@@ -132,9 +205,25 @@ void drawLevels() {
         drawListArrows(LIST_TOP, VISIBLE * ROW_H, firstRow > 0, firstRow + VISIBLE < count);
     }
 
-    gfx_fillRect(0, 116, 128, 12, C_STONE);
-    drawButton(Button::Do, 1, 117);
-    gfx_text(18, 124, "Reload", C_WHITE);
-    drawButton(Button::Turn, 56, 117);
-    gfx_text(75, 124, "Close", C_WHITE);
+    if (wrong) {
+        char file[LEVEL_FILE_CHARS + 5];
+        cardLevelFile(row, file);
+        fmtStr(file + strlen(file), ".TXT");
+        drawWindow(20, 66, file);
+        int y = 35;
+        if (wrongLine) {
+            fmtInt(fmtStr(file, "Line "), wrongLine);
+            bigText(WINDOW_X + 5, y, file, C_GOLD);
+            y += 12;
+        }
+        bigTextWrapped(WINDOW_X + 5, y, wrong, C_WHITE);
+    }
+
+    drawHintBar();
+    if (wrong) {
+        drawHint(Button::Do, 0, "OK");
+    } else if (!scanIn) {
+        drawHint(Button::Do, 0, text ? "Try again" : "Open");
+        drawHint(Button::Turn, 64, "Back");
+    }
 }

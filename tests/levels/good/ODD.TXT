@@ -1,0 +1,23 @@
+;;; every odd thing that is right
+
+	name	 123456789012345678 ; 18 characters
+  text AAAAAAAAAAAAAAAAAAA bbbbbbbbbbbbbbbbbb  ccccccccccccccccccccccccccccccccccccc d ; wrapped
+price belt 0
+price belt 999
+cost 1 2 60000
+time 0001 2 3
+use splitter	belt
+need silver_bar 999
+need	diamond 1
+need crushed_silver 07                                                                                                                                                      ; far
+
+ map ;here
+;
+  c.BBBBBB  ; in the top rows there may be more
+
+..BBBRRR
+; between
+.cipvdsv
+........
+........
+........

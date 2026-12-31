@@ -30,13 +30,11 @@ fast it delivers and how little it costs.
 
 | | Limit | Now | Expected at the end (estimate) |
 |---|---|---|---|
-| Flash | 50,432 B (keeps both save pages) | 36,716 B | about 45 KB |
-| Static RAM | 18,416 B | 16,276 B | about 17 KB |
+| Flash | 50,432 B (keeps both save pages) | 41,032 B | about 45 KB |
+| Static RAM | 18,416 B | 16,456 B | about 17 KB |
 | Save record | 244 B, one record | none until stage 6 | 240 B |
 
-- Flash still to come: parser about 2 KB, the briefing and the level list about 1 KB, recipe book about 1 KB,
-  three machines about 3 KB.
-- RAM still to come: the current level (about 0.2 KB), the level list (about 0.4 KB).
+- Flash still to come: saving about 1 KB, recipe book about 1 KB, three machines about 3 KB.
 - The card library `CHSd` **only reads**, so ratings and the factory stay in the console's flash.
 - Every PR states flash and RAM from the build output.
 
@@ -162,11 +160,11 @@ map
 | Key | Rules |
 |---|---|
 | `name` | required, up to 18 characters |
-| `text` | optional, up to 95 characters; the game wraps it (19 a line, 5 lines) |
-| `need` | 1 to 3 lines: item, amount 1-999 |
+| `text` | optional, up to 95 characters; the game wraps it between words and it must fit in 5 lines of 19 |
+| `need` | 1 to 3 lines: item, amount 1-999; each item once |
 | `use` | required: machines, in the order of the bar |
-| `time`, `cost` | required: three rising numbers. Above the third: 0 stars or coins, the level still counts as done |
-| `price` | optional, any number of lines: machine, price |
+| `time`, `cost` | required: three rising numbers, 1-60000. Above the third: 0 stars or coins, the level still counts as done |
+| `price` | optional, any number of lines: machine, price 0-999 |
 | `map` | last; every row the same width |
 
 - **Map:** `.` earth, `c` coal, `i` iron, `p` copper, `v` silver, `d` diamonds, `s` rock, `w` water (reserved: an error for now),
@@ -174,8 +172,11 @@ map
 - **Size:** at least 8x6, no side over 32, at most 240 cells with the bay.
 - **Items:** `coal iron_ore copper_ore silver_ore diamond crushed_silver iron_bar copper_bar silver_bar wire motor circuit ring robot`
 - **Machines:** `belt splitter drill smelter crusher roller assembler jeweller`
-- `;` starts a comment. Unknown keys are errors.
-- A bad file stays in the list; opening it shows the line number and what is wrong.
+- `;` starts a comment. Unknown keys are errors, and so is a key given twice, but for `need` and `price`. Blank lines and
+  blanks around a line do not matter. A line has at most 120 characters, without its comment.
+- The machines and items of stage 7 (`roller` ..., `wire` ...) are unknown to the game and the checker until then.
+- A bad file stays in the list; opening it shows the line number and what is wrong. A missing key is reported at the `map`
+  line; a missing map, or too few rows, at the last line with something on it.
 
 ## 6. Architecture
 
@@ -245,8 +246,12 @@ One branch and one PR each. Every stage builds, runs and can be played.
   and a quarter smelters with belts against their sides, gets 56 (x3.7), so x4 stays. Ratings are shown but not kept until stage 6; the
   result offers only *Improve* and the menu has no *Recipes*, *Briefing* or *Levels* until their stages. The star and the coin
   are first drafts. Flash 36,716 B, RAM 16,276 B.
-- [ ] **5. Levels from the card.** Parser, tests, checker, level list, briefing, error messages. The built-in level goes.
+- [x] **5. Levels from the card.** Parser, tests, checker, level list, briefing, error messages. The built-in level goes.
   *Done when:* a new file on the card can be played without a rebuild, and every bad test file names the right line.
+  *Result:* played in the web emulator from the card: list, briefing, result, next level; 4 bad files show their line and
+  mistake. 64 bad files and 3000 broken at random get the same answer from the game's reader and `scripts/levels.py`. `tests/sim`
+  takes its level from a file and its time has not changed. The list has no stars and coins until stage 6, and leaving a level
+  loses its factory (the menu asks first). Flash 41,032 B, RAM 16,456 B.
 - [ ] **6. Saving.** Settings, factory, ratings.
   *Done when:* after a restart the factory and ratings are back; a changed level file has no rating and does not load the old factory.
 - [ ] **7. New machines and the recipe book.** Roller, assembler, jeweller, five items, icons. First drafts of all sprites as `.chgspr`, to be
@@ -282,7 +287,7 @@ Drawn from scratch in the present style. The licence of the pack in `Assets/` fo
 |---|---|
 | `CHSd` has, by its README, never read a real card, and there is no console to test on | Trial in stage 2, in emulators only. Reading on real hardware stays **unverified** until someone runs it |
 | The VS Code emulator may not take card files from a cart | The same emulator core does so on the web page (stage 2). It never deletes old files from its card |
-| The task that copies the game to rpiconsole sends only the `.chg`, without the levels | Before stage 5: send the `.chgame`, or put `FACTORY` on its card |
+| The task that copies the game to rpiconsole sends only the `.chg`, without the levels | Done: it sends the `.chgame`, which the console's list of formats has. **Not tried** on it yet |
 | x4 on a full map may be too slow | Measured in stage 4 in the emulator: it keeps up. To be tried on hardware when possible |
 | Flash or RAM runs out | Numbers in every PR; first to go: `robot`, then the title scene |
 | Best cost and best time can come from different factories | Intended: two separate challenges |

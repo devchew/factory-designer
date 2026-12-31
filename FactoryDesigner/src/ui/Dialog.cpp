@@ -57,16 +57,9 @@ void drawDialog() {
     const Message &m = queue[queueHead];
     // Nearly the whole screen, in the built-in 5x7 font: 19 characters a line, up to 7 lines
     // (DIALOG_COLS x DIALOG_ROWS). Only the footer stays in the game's small font.
-    const int x = 2, y = 9, w = 124, h = 88;           // ends above the bottom bars
-    gfx_fillRoundRect(x + 2, y + 2, w, h, 3, C_BLACK); // shadow
-    gfx_fillRoundRect(x, y, w, h, 3, C_DARK_BLUE);
-    gfx_roundRect(x, y, w, h, 3, C_GOLD);
-    gfx_fillRect(x + 1, y + 1, w - 2, 10, C_DARK_EARTH);
-    const GFXfont *gameFont = gfx_font();
-    gfx_setFont(nullptr); // built-in 5x7: y is the top of the glyphs
-    gfx_text(x + 4, y + 2, m.title, C_GOLD);
-    gfx_text(x + 4, y + 15, m.text, C_WHITE);
-    gfx_setFont(gameFont);
+    const int x = WINDOW_X, y = 9, w = WINDOW_W, h = 88; // ends above the bottom bars
+    drawWindow(y, h, m.title);
+    bigText(x + 4, y + 15, m.text, C_WHITE);
 
     // "A Next" / "A OK" in the corner
     const char *more = queueCount > 1 ? "Next" : "OK";

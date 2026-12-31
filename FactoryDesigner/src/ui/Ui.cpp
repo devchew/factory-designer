@@ -1,5 +1,7 @@
 #include "Ui.h"
+#include "Briefing.h"
 #include "Dialog.h"
+#include "Levels.h"
 #include "Menu.h"
 #include "Pictures.h"
 #include "Result.h"
@@ -17,7 +19,6 @@ static bool removing() {
 }
 
 #define BAR_Y MAP_VIEW_H  // what is picked, the order, the cost and the clock
-#define HINTS_Y 116       // what the buttons do
 
 // A dashed frame round the cell under the cursor.
 static void drawCursor() {
@@ -319,14 +320,15 @@ static void updateRunning() {
     }
 }
 
-static void drawHint(Button button, int x, const char *text) {
-    drawButton(button, x, HINTS_Y + 1);
-    gfx_text(x + 17, HINTS_Y + 8, text, C_WHITE);
-}
-
 static void drawHints() {
-    gfx_fillRect(0, HINTS_Y, SCREEN_W, SCREEN_H - HINTS_Y, C_STONE);
-    if (gamePhase() == Phase::Build) {
+    drawHintBar();
+    if (briefingOpen()) {
+        const bool fresh = briefingOfNewLevel();
+        drawHint(Button::Do, 0, fresh ? "Build" : "OK");
+        if (fresh) {
+            drawHint(Button::Turn, 45, "Levels");
+        }
+    } else if (gamePhase() == Phase::Build) {
         drawHint(Button::Do, 0, removing() ? "Remove" : "Place");
         drawHint(Button::Turn, 45, rotatable() ? "Rotate" : "Next");
         drawHint(Button::Select, 90, "Start");
@@ -334,6 +336,12 @@ static void drawHints() {
         drawHint(Button::Turn, 0, "Speed");
         drawHint(Button::Start, 45, "Menu");
         drawHint(Button::Select, 90, "Stop");
+    } else {
+        if (hasNextLevel()) {
+            drawHint(Button::Do, 0, "Next");
+        }
+        drawHint(Button::Turn, 37, "Improve");
+        drawHint(Button::Select, 85, "Levels");
     }
 }
 
@@ -347,7 +355,7 @@ void initUi() {
 }
 
 void updateUi() {
-    const bool over = dialogActive() || menuOpen(); // the game
+    const bool over = uiPaused(); // something is over the game
     if (over || gamePhase() != Phase::Build) {
         dragging = false;
         turn = Turn::Up;
@@ -355,6 +363,8 @@ void updateUi() {
     }
     if (dialogActive()) {
         updateDialog();
+    } else if (briefingOpen()) {
+        updateBriefing();
     } else if (menuOpen()) {
         updateMenu();
     } else if (gamePhase() == Phase::Done) {
@@ -369,11 +379,11 @@ void updateUi() {
 }
 
 bool uiPaused() {
-    return dialogActive() || menuOpen();
+    return dialogActive() || briefingOpen() || menuOpen();
 }
 
 void drawUi() {
-    if (gamePhase() == Phase::Build) {
+    if (gamePhase() == Phase::Build && !briefingOpen()) {
         drawCursor();
         drawInfo();
     }
@@ -382,5 +392,6 @@ void drawUi() {
     drawStatus();
     drawResult();
     drawMenu();
+    drawBriefing();
     drawDialog();
 }

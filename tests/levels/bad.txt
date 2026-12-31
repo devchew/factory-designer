@@ -1,0 +1,65 @@
+; What is wrong with each file of bad/: its name, the line (0: the whole file), the message.
+AFTER 13 Unknown character in the map
+AMTBIG 2 The amount must be 1 to 999
+AMTHUGE 2 The amount must be 1 to 999
+AMTMINUS 2 The amount must be 1 to 999
+AMTMORE 2 The amount must be 1 to 999
+AMTNONE 2 The amount must be 1 to 999
+AMTZERO 2 The amount must be 1 to 999
+BAYLOW 7 The bay must be BBBBBB over BBBRRR in the top rows, once
+BAYMORE 9 The bay must be BBBBBB over BBBRRR in the top rows, once
+BAYNONE 7 The bay must be BBBBBB over BBBRRR in the top rows, once
+BAYRAMP 8 The bay must be BBBBBB over BBBRRR in the top rows, once
+BAYSHIFT 8 The bay must be BBBBBB over BBBRRR in the top rows, once
+BAYTURN 8 The bay must be BBBBBB over BBBRRR in the top rows, once
+BAYTWO 7 The bay must be BBBBBB over BBBRRR in the top rows, once
+BAYWIDE 7 The bay must be BBBBBB over BBBRRR in the top rows, once
+BOM 1 Only plain ASCII characters, please
+CAPITAL 1 Unknown key
+CELL 9 Unknown character in the map
+CELLGAP 9 Unknown character in the map
+COMMENT 1 There is no map
+EMPTY 1 There is no map
+ITEM 2 Unknown item
+ITEMNONE 2 Unknown item
+ITEMTWO 3 This item was ordered before
+KEY 3 Unknown key
+LARGE 37 The map has over 240 cells
+LIMBIG 4 Three rising numbers, please, 1 to 60000
+LIMFALL 4 Three rising numbers, please, 1 to 60000
+LIMFOUR 4 Three rising numbers, please, 1 to 60000
+LIMSAME 5 Three rising numbers, please, 1 to 60000
+LIMTWO 5 Three rising numbers, please, 1 to 60000
+LIMWORD 5 Three rising numbers, please, 1 to 60000
+LIMZERO 5 Three rising numbers, please, 1 to 60000
+LINELONG 2 The line is too long
+LOW 11 The map must have 6 rows or more
+MACHINE 3 Unknown machine
+MACHNONE 3 No machines given
+MACHTWO 3 This machine was given before
+MAPLINE 6 The map starts on the next line
+NAMELONG 1 The name must have 1 to 18 characters
+NAMENONE 1 The name must have 1 to 18 characters
+NARROW 7 The map must be 8 to 32 cells wide
+NEEDFOUR 5 At most 3 orders
+NOCOST 5 "cost" is missing above the map
+NOMAP 5 There is no map
+NONAME 5 "name" is missing above the map
+NONEED 5 "need" is missing above the map
+NOROWS 6 The map must have 6 rows or more
+NOTIME 5 "time" is missing above the map
+NOUSE 5 "use" is missing above the map
+NUL 3 Only plain ASCII characters, please
+OVER2KB 0 The file is over 2 KB
+OVERWIDE 7 The map must be 8 to 32 cells wide
+POLISH 2 Only plain ASCII characters, please
+PRICE 6 The price must be 0 to 999
+PRICENO 7 The price must be 0 to 999
+PRICEWHO 6 Unknown machine
+ROWLONG 8 This row is not as wide as the first
+ROWSHORT 10 This row is not as wide as the first
+TEXTLONG 2 The text must fit in 95 characters and 5 lines of 19
+TEXTROWS 2 The text must fit in 95 characters and 5 lines of 19
+TWICE 2 This key was given before
+USETWICE 4 This key was given before
+WATER 10 There is no water in the game yet

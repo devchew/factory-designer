@@ -6,7 +6,7 @@
 
 #define CARD_FOLDER "FACTORY    " // names as a FAT directory has them: 8 + 3 capitals, padded with spaces
 #define LEVEL_EXTENSION "TXT"
-#define MAX_RUNS 4 // a file of 2 KB is in at most 4 pieces: a block is the smallest one
+#define MAX_RUNS 4 // a file of LEVEL_FILE_BYTES is in at most 4 pieces: a block is the smallest one
 #define BLOCK 512
 
 struct LevelFile {
@@ -96,7 +96,7 @@ static bool isBlank(char c) {
 }
 
 // The value of the `name` line in the text t .. end.
-static void findName(const char *t, const char *end, char out[LEVEL_NAME_CHARS + 1]) {
+static void findName(const char *t, const char *end, char *out, uint8_t size) {
     uint8_t n = 0;
     while (t < end) {
         const char *line = t;
@@ -114,7 +114,7 @@ static void findName(const char *t, const char *end, char out[LEVEL_NAME_CHARS +
         while (line < lineEnd && isBlank(*line)) {
             line++;
         }
-        while (n < LEVEL_NAME_CHARS && line < lineEnd && *line != ';' && *line >= ' ' && *line <= '~') {
+        while (n < size - 1 && line < lineEnd && *line != ';' && *line >= ' ' && *line <= '~') {
             out[n++] = *line++;
         }
         while (n > 0 && out[n - 1] == ' ') {
@@ -125,26 +125,57 @@ static void findName(const char *t, const char *end, char out[LEVEL_NAME_CHARS +
     out[n] = 0;
 }
 
-bool cardLevelName(uint8_t index, char out[LEVEL_NAME_CHARS + 1]) {
+// Where a level file is on the card: how many runs, or an error with the state set.
+static int8_t findRuns(const fat::File &f, fat::Run *run) {
+    const int8_t runs = fat::runs(f, run, MAX_RUNS, gfx_chunkScratch());
+    if (runs == fat::E_READ) {
+        fail(CardState::NoCard);
+    }
+    return runs;
+}
+
+bool cardLevelName(uint8_t index, char *out, uint8_t size) {
     out[0] = 0;
     if (index >= levelCount) {
         return false;
     }
-    const fat::File &f = levels[index].file;
+    const fat::File f = levels[index].file;
     uint8_t *buf = gfx_chunkScratch();
     fat::Run run[MAX_RUNS];
-    int8_t runs = fat::runs(f, run, MAX_RUNS, buf);
-    if (runs == 0) {
-        return true; // an empty file
+    const int8_t runs = findRuns(f, run);
+    if (runs <= 0) {
+        return runs == 0; // an empty file
     }
-    if (runs == fat::E_READ || (runs > 0 && !fat::read(run, runs, 0, buf))) {
+    if (!fat::read(run, runs, 0, buf)) {
         fail(CardState::NoCard);
         return false;
     }
-    if (runs < 0) {
-        return false;
-    }
     const char *text = (const char *)buf;
-    findName(text, text + (f.size < BLOCK ? f.size : BLOCK), out);
+    findName(text, text + (f.size < BLOCK ? f.size : BLOCK), out, size);
     return true;
+}
+
+CardRead cardReadLevel(uint8_t index, void (*take)(const char *text, uint16_t size, void *ctx), void *ctx) {
+    if (index >= levelCount) {
+        return state == CardState::NoCard ? CardRead::NoCard : CardRead::Damaged;
+    }
+    const fat::File f = levels[index].file;
+    if (f.size > LEVEL_FILE_BYTES) {
+        return CardRead::TooLong;
+    }
+    uint8_t *buf = gfx_chunkScratch();
+    fat::Run run[MAX_RUNS];
+    const int8_t runs = findRuns(f, run);
+    if (runs < 0) {
+        return runs == fat::E_READ ? CardRead::NoCard : CardRead::Damaged;
+    }
+    for (uint16_t at = 0; at < f.size; at += BLOCK) {
+        if (!fat::read(run, runs, at / BLOCK, buf)) {
+            fail(CardState::NoCard);
+            return CardRead::NoCard;
+        }
+        const uint16_t left = f.size - at;
+        take((const char *)buf, left < BLOCK ? left : BLOCK, ctx);
+    }
+    return CardRead::Ok;
 }

@@ -1,7 +1,8 @@
 #include "Game.h"
 #include "Sounds.h"
-#include "../level/Builtin.h"
+#include "../level/Level.h"
 #include "../map/Map.h"
+#include "../ui/Briefing.h"
 #include "../ui/Dialog.h"
 #include "../ui/Ui.h"
 
@@ -37,12 +38,22 @@ static void refuse(const char *why) {
     "D-pad: move\n" a ": build\nHold " a ": a line\n" b ": rotate / next\nHold " b " + </>: pick\n" \
     "SELECT: run / stop\nSTART: menu"
 
-void startGame() {
-    loadMap(BUILTIN_CELLS, BUILTIN_WIDTH, BUILTIN_HEIGHT);
+void startLevel() {
     mapViewHeight = MAP_VIEW_H;
     initEntities();
     toBuild();
+    speed = 1;
     initUi();
+    openBriefing(true);
+    sfx(Sfx::Open);
+}
+
+void gameShowControls() {
+    static bool shown = false;
+    if (shown) {
+        return;
+    }
+    shown = true;
     dialogPush("Controls", swapAB ? CONTROLS("B", "A") : CONTROLS("A", "B"));
 }
 
@@ -71,6 +82,15 @@ void gameDemolish(int x, int y) {
     }
     removeEntity(x, y);
     sfx(Sfx::Remove);
+}
+
+bool gameHasMachines() {
+    for (const Entity &e : entities) {
+        if (e.type != ENTITY_NONE && e.type != ENTITY_RAMP) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void gameClear() {

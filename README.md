@@ -1,8 +1,8 @@
 # Factory Designer
 
 A game for the [CHGame](https://github.com/bateske/CHGame) handheld (CH32X035 RISC-V, 128x128 LCD).
-It grew out of a Diamond Mine clone and is being turned into a game of factory challenges: see [PLAN.md](PLAN.md).
-For now it has one level, built into the program.
+It grew out of a Diamond Mine clone and is being turned into a game of factory challenges: see [PLAN.md](PLAN.md), and [NOTES.md](NOTES.md) for what is still open.
+The levels are text files on the SD card: a new one can be played without building the game again.
 
 ## How to play
 
@@ -19,8 +19,11 @@ taking a machine down gives its full price back. While the factory runs you can 
 belts and machines and sets the clock to zero; the factory stays. The clock counts the game's time, so running at x2 or x4
 does not change the rating, and the same factory always takes the same time.
 
-The game starts on a title screen, with a small factory at work behind it. START begins, SELECT lists the levels on the
-SD card; they cannot be played yet. **Nothing is saved for now**: not the factory, the ratings or the settings.
+The game starts on a title screen, with a small factory at work behind it. START lists the levels on the SD card. Opening
+one shows its briefing, then you build. A level file with a mistake stays in the list, and opening it tells the line and what
+is wrong. When the order is complete: A opens the next level, B goes back to improve the factory, SELECT lists the levels.
+
+**Nothing is saved for now**: not the factory, the ratings or the settings. Leaving a level takes its factory down.
 
 | Button | Building | Running | In the menu / a message |
 |---|---|---|---|
@@ -30,7 +33,7 @@ SD card; they cannot be played yet. **Nothing is saved for now**: not the factor
 | B | rotate the machine under the cursor; on an empty cell, the next machine | next speed: x1, x2, x4 | close |
 | hold B + left / right | scroll through the machines | | |
 | SELECT | start the factory | stop it | |
-| START | open the menu: *Resume*, *Clear factory* (A twice), *Alt mode*, *Swap A/B*, *Sound*, *Music* | the same; the factory waits | close the menu |
+| START | open the menu: *Resume*, *Briefing*, *Clear factory* and *Levels* (A twice if there is a factory to lose), *Alt mode*, *Swap A/B*, *Sound*, *Music* | the same; the factory waits | close the menu |
 
 *Swap A/B* turns A and B round everywhere: B places and picks, A rotates and closes.
 
@@ -40,13 +43,13 @@ SD card; they cannot be played yet. **Nothing is saved for now**: not the factor
 drill, smelter or crusher for the item in the works, and a red dot in the corner of one whose output is stuck
 (a drill, smelter, crusher or splitter with nowhere to put its item).
 
-The game code is in `FactoryDesigner/src/`: `level/` (what a level asks for, the levels on the SD card, the built-in one), `game/` (building and running, the clock, deliveries and ratings, items, sounds), `map/` (the map, its view and the fence), `entities/`
-(drill, conveyor, splitter, ramp; smelter and crusher share `EntityProcessor`), `gfx/` (packed sprites) and `ui/` (title screen, cursor and bottom bars, messages, menu, result, list of levels).
+The game code is in `FactoryDesigner/src/`: `level/` (what a level asks for, the reader of the level files, the SD card), `game/` (building and running, the clock, deliveries and ratings, items, sounds), `map/` (the map, its view and the fence), `entities/`
+(drill, conveyor, splitter, ramp; smelter and crusher share `EntityProcessor`), `gfx/` (packed sprites) and `ui/` (title screen, cursor and bottom bars, messages, menu, result, list of levels, briefing).
 
 ## Prerequisites
 
 - Arduino IDE 2.x (its bundled `arduino-cli` is used), or `arduino-cli` on PATH (`brew install arduino-cli` on macOS)
-- Python 3, only for `scripts/web.sh --serve` (the local web preview)
+- Python 3, for `scripts/levels.py` (checks and packs the levels in every build) and the tests
 - Windows: Git for Windows (Git Bash)
 - macOS on Apple Silicon: Rosetta 2. The CHGame RISC-V compiler only ships as an Intel binary for macOS:
 
@@ -68,18 +71,10 @@ and generates the IntelliSense config (see below).
 ```bash
 bash scripts/build.sh          # compile for Rev1 -> build/FactoryDesigner.ino.bin (.hex/.elf/.chg)
 bash scripts/build.sh rev0     # compile for the legacy Rev0 board
-bash scripts/test.sh           # tests on the PC: the level files, the SD card reader, the time a factory takes
+bash scripts/test.sh           # tests on the PC: the level files and their reader, the SD card, the time a factory takes
 ```
 
 The Rev1 build also makes `build/FactoryDesigner.chgame`: the program together with the levels for its SD card.
-
-`FactoryDesigner/src/level/Builtin.h` also holds three maps for trying out the scrolling: the smallest (1), a wide (2) and a
-tall one (3). To build with one of them:
-
-```bash
-arduino-cli compile --fqbn CHGame:ch32v:rev1:usb=uploadonly --build-property "compiler.cpp.extra_flags=-DBUILTIN_MAP=2" \
-  --output-dir build/map2 FactoryDesigner
-```
 
 The scripts build with *USB: Upload only* (no `Serial`, which the game does not use: about 0.6 KB of flash less).
 In the Arduino IDE it is a setting in the *Tools* menu.
@@ -92,6 +87,12 @@ build uses are written by the CHGame UI Designer extension when you save (see [S
 The levels are text files, `levels/*.TXT`; [PLAN.md](PLAN.md#5-level-files) describes the format. On the card they go in a
 folder `FACTORY`, so a console needs a FAT16 or FAT32 card (not exFAT) with `levels/*.TXT` copied into `FACTORY/`.
 File names are 1 to 8 of `A-Z 0-9 _ -` and `.TXT`; the game lists the first 32 by name.
+
+`python3 scripts/levels.py check` checks them by the game's own rules and names the line of a mistake; a build with a bad
+level stops. Another folder can be given: `check FOLDER`, `card OUT.zip FOLDER`. The rules are written twice, in
+`FactoryDesigner/src/level/Level.cpp` and `scripts/levels.py`. The tests hold them together: both read `tests/levels/good`,
+`tests/levels/bad` (with what is wrong in `bad.txt`) and thousands of files broken at random, and must say the same.
+`SMALL`, `WIDE` and `TALL` in `tests/levels/good` are maps for trying out the scrolling.
 
 The emulators get the same files from `scripts/levels.py`: the VS Code one from the `.chgame`, the web one from
 `sdcard.zip` beside the page. They add files to the card they keep, and replace them, but the VS Code one never deletes
@@ -189,7 +190,9 @@ A machine that turns one or two kinds of item into another one needs no code of 
 3. `EntityProcessor.cpp`: `RECIPES`, `processTime`, its pack and `SpriteSheet`, and its `EntityBehavior`:
    `PROCESSOR_IO_ONE` for one item, in at the back; `PROCESSOR_IO_TWO` for two, in at the back and both sides.
    A machine with two kinds takes one of each and starts when it has both.
-4. `Pictures.cpp`: its icon; `Builtin.h`: `use` and `price` of the level.
+4. `Pictures.cpp`: its icon.
+5. The names in the level files: `ITEM_KEYS`, `MACHINE_KEYS` and `PRICES` in `Level.cpp`, `ITEMS` and `MACHINES` in
+   `scripts/levels.py`, and the tables in `tests/level/run.py`.
 
 It costs about 1 KB of flash with its sprites, and a few bytes of RAM: `Entity` is the same 8 bytes for every type.
 

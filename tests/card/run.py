@@ -33,8 +33,18 @@ def level(name):
     return f"; a comment\r\nname  {name}\r\nmap\r\n..\r\n".encode()
 
 
+def content(data):
+    """What card_test prints of a file it has read."""
+    if len(data) > 2048:
+        return "|TooLong"
+    total = 0
+    for c in data:
+        total = (total * 31 + c) & 0xFFFFFFFF
+    return f"|{len(data)} {total}"
+
+
 ours = {f"FACTORY/{p.name}": p.read_bytes() for p in sorted((Path(__file__).parents[2] / "levels").glob("*.TXT"))}
-names = [p[8:-4] + "|" + next(l[4:].strip() for l in d.decode().split("\n") if l.startswith("name")) for p, d in ours.items()]
+names = [p[8:-4] + "|" + next(l[4:].strip() for l in d.decode().split("\n") if l.startswith("name")) + content(d) for p, d in ours.items()]
 for fs in ("fat16", "fat32"):
     expect(f"our levels, {fs}", run(image(fs, ours, fs=fs)), names + [f"Ok {len(ours)}"])
 
@@ -44,16 +54,18 @@ mixed = {
     "FACTORY/SUB.TXT/X.TXT": level("In a folder"), "OTHER.TXT": level("In the root"),
     "FACTORY/EMPTY.TXT": b"", "FACTORY/NONAME.TXT": b"names  x\nname\nmap", "FACTORY/LAST.TXT": b"name  No line end",
 }
-want = ["10|Ten", "2|A name that is far", "A|Spaces", "B|Bee", "EMPTY|", "LAST|No line end", "NONAME|", "Ok 7"]
+want = [w + content(mixed[f"FACTORY/{w.split('|')[0]}.TXT"]) for w in
+        ("10|Ten", "2|A name that is far", "A|Spaces", "B|Bee", "EMPTY|", "LAST|No line end", "NONAME|")] + ["Ok 7"]
 fat16 = image("mixed", mixed, fs="fat16", lfn=True, decoys=True)
 expect("order, other files, odd names", run(fat16), want)
 expect("no partition table", run(image("super", mixed, fs="fat16", mbr=False)), want)
 
 many = {f"FACTORY/{n:02d}.TXT": level(f"Level {n}") for n in reversed(range(1, 41))}
 expect("40 files: the first 32 by name", run(image("many", many, fs="fat16")),
-       [f"{n:02d}|Level {n}" for n in range(1, 33)] + ["Ok 32"])
-long = level("In pieces") + b";" * 1900
-expect("a file in 4 pieces", run(image("pieces", {"FACTORY/P.TXT": long}, fs="fat16", spc=1, fragment=4)), ["P|In pieces", "Ok 1"])
+       [f"{n:02d}|Level {n}" + content(level(f"Level {n}")) for n in range(1, 33)] + ["Ok 32"])
+long = (level("In pieces") + bytes(range(256)) * 8)[:2048]
+expect("a file in 4 pieces", run(image("pieces", {"FACTORY/P.TXT": long}, fs="fat16", spc=1, fragment=4)), ["P|In pieces" + content(long), "Ok 1"])
+expect("a file over 2 KB", run(image("over", {"FACTORY/P.TXT": long + b";"}, fs="fat16")), ["P|In pieces|TooLong", "Ok 1"])
 
 expect("no card", run("none"), ["NoCard 0"])
 expect("no folder", run(image("nofolder", {"GAMES/X.TXT": b"x"}, fs="fat16")), ["NoFolder 0"])
