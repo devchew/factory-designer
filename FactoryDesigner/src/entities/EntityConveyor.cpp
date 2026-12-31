@@ -42,11 +42,12 @@ static void drawBelt(const Entity &entity, uint8_t in, uint8_t out) {
         flip = FLIP_V;
         in = out = 0;
     }
-    uint8_t frame = CONVEYOR_FIRST[in][out] + chgame.frameCount / BELT_ANIM_TICKS % CONVEYOR_FRAMES;
+    uint8_t frame = CONVEYOR_FIRST[in][out] + entityTicks / BELT_ANIM_TICKS % CONVEYOR_FRAMES;
     drawTile(CONVEYOR_PACK, frame, mapScreenX(entity.x), mapScreenY(entity.y), flip);
 }
 
-static void entityConveyorUpdate(Entity &entity) {
+static_assert(MAX_ITEM_SLOTS == 2, "an update moves the two items of a belt");
+HOT static void entityConveyorUpdate(Entity &entity) {
     ItemSlot *s = entity.itemSlots;
     if (s[0].itemType == ITEM_NONE) {
         return; // slots are kept packed: no front item, no items
@@ -55,22 +56,16 @@ static void entityConveyorUpdate(Entity &entity) {
     // Front item: ride to the exit edge, then wait there until the neighbour takes it.
     s[0].progress = s[0].progress > 255 - BELT_SPEED ? 255 : s[0].progress + BELT_SPEED;
     if (s[0].progress == 255 && entityPush(entity, entity.direction, s[0].itemType)) {
-        for (uint8_t i = 0; i + 1 < MAX_ITEM_SLOTS; i++) {
-            s[i] = s[i + 1];
-        }
-        s[MAX_ITEM_SLOTS - 1] = ItemSlot{};
+        s[0] = s[1];
+        s[1] = ItemSlot{};
         return;
     }
 
-    // The others follow, at least CONVEYOR_GAP behind the one ahead, so a jam builds up by itself.
-    for (uint8_t i = 1; i < MAX_ITEM_SLOTS && s[i].itemType != ITEM_NONE; i++) {
-        uint8_t limit = s[i - 1].progress >= CONVEYOR_GAP ? s[i - 1].progress - CONVEYOR_GAP : 0;
-        uint8_t next = s[i].progress > 255 - BELT_SPEED ? 255 : s[i].progress + BELT_SPEED;
-        if (next > limit) {
-            next = limit;
-        }
-        if (next > s[i].progress) { // never backwards
-            s[i].progress = next;
+    // The second follows, at least CONVEYOR_GAP behind, so a jam builds up by itself.
+    if (s[1].itemType != ITEM_NONE && s[0].progress > CONVEYOR_GAP) {
+        const uint8_t limit = s[0].progress - CONVEYOR_GAP;
+        if (s[1].progress < limit) { // never backwards
+            s[1].progress = s[1].progress + BELT_SPEED < limit ? s[1].progress + BELT_SPEED : limit;
         }
     }
 }

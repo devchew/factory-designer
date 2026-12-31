@@ -1,7 +1,19 @@
 #pragma once
 
-// The one map in the program, until the levels come from the SD card. Include it in one file only. The others are
-// for trying out the scrolling: build with -DBUILTIN_MAP=1..3 (the README tells how).
+#include "Level.h"
+
+// The one level in the program, until they come from the SD card. Include it in one file only. The other maps are
+// for trying out the scrolling: build with -DBUILTIN_MAP=1..3 (the README tells how). They have the same order.
+const Level level = {
+    .need = {{ITEM_COAL, 15}, {ITEM_IRON_BAR, 10}},
+    .needCount = 2,
+    .use = {ENTITY_CONVEYOR, ENTITY_DRILL, ENTITY_SMELTER, ENTITY_SPLITTER, ENTITY_CRUSHER},
+    .useCount = 5,
+    .time = {30, 40, 60},
+    .cost = {130, 200, 300},
+    .price = {0, 3, 25, 60, 0, 80, 20}, // nothing, belt, drill, smelter, ramp, crusher, splitter
+};
+
 #ifndef BUILTIN_MAP
 #define BUILTIN_MAP 0
 #endif

@@ -1,5 +1,6 @@
 #include "EntityRamp.h"
 #include "EntityConveyor.h"
+#include "../game/Game.h"
 #include "../map/Map.h"
 #define const constexpr // for PACK_TILES, see SpritePack.h
 #include "../sprites/loading_bay.h"
@@ -30,6 +31,7 @@ static bool entityRampAccept(Entity &entity, uint8_t itemType, uint8_t fromSide)
     if (itemType >= ITEM_TYPE_COUNT) {
         return false;
     }
+    gameDeliver(itemType);
     // Show it riding in, if a slot is free; if not, it is gone all the same.
     for (uint8_t i = 0; i < MAX_ITEM_SLOTS; i++) {
         ItemSlot &s = entity.itemSlots[i];

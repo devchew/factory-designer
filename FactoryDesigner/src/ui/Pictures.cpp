@@ -12,7 +12,7 @@ void drawButton(Button button, int x, int y) {
     } else if (button == Button::Select) {
         sprite = SPR_BUTTON_SELECT;
     } else {
-        sprite = (button == Button::Do) == swapAB ? SPR_BUTTON_A : SPR_BUTTON_B;
+        sprite = (button == Button::Do) == swapAB ? SPR_BUTTON_B : SPR_BUTTON_A;
     }
     gfx_blit(sprite, x, y, BUTTON_W, BUTTON_H, SPRITE_TRANSPARENT);
 }
@@ -22,7 +22,7 @@ static const uint8_t *const ICONS[] = {
     SPR_CONVEYOR,  // ENTITY_CONVEYOR
     SPR_DRILL,     // ENTITY_DRILL
     SPR_SMELTER,   // ENTITY_SMELTER
-    nullptr,       // ENTITY_RAMP: never in the hotbar
+    nullptr,       // ENTITY_RAMP: never picked
     SPR_CRUSHER,   // ENTITY_CRUSHER
     SPR_SPLITTER,  // ENTITY_SPLITTER
     SPR_DEMOLISH,  // ICON_DEMOLISH
@@ -46,6 +46,14 @@ int bigTextWidth(const char *s) {
     int w = gfx_textWidth(s);
     gfx_setFont(gameFont);
     return w;
+}
+
+void drawRating(Rating kind, uint8_t rating, int x, int y) {
+    const uint8_t *full = kind == Rating::Stars ? SPR_STAR : SPR_COIN;
+    const uint8_t *empty = kind == Rating::Stars ? SPR_STAR_EMPTY : SPR_COIN_EMPTY;
+    for (uint8_t i = 0; i < 3; i++) {
+        gfx_blit(i < rating ? full : empty, x + i * 10, y, 8, 8, SPRITE_TRANSPARENT);
+    }
 }
 
 void drawListArrows(int y, int h, bool above, bool below) {

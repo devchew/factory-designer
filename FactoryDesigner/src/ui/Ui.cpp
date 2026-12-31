@@ -2,19 +2,22 @@
 #include "Dialog.h"
 #include "Menu.h"
 #include "Pictures.h"
+#include "Result.h"
 #include "../entities/Entity.h"
 #include "../game/Game.h"
 #include "../game/Sounds.h"
+#include "../level/Level.h"
 #include "../map/Map.h"
 
 static uint8_t cursorX, cursorY; // in cells
-static uint8_t selected = 0;     // the slot of the hotbar picked
+static uint8_t selected = 0;     // the machine picked: level.use[selected], or removing, after the last of them
 
-// The machines in the hotbar, left to right, then REM.
-static const uint8_t HOTBAR[] = {ENTITY_CONVEYOR, ENTITY_DRILL, ENTITY_SMELTER, ENTITY_SPLITTER, ENTITY_CRUSHER};
-#define HOTBAR_MACHINES (sizeof(HOTBAR) / sizeof(HOTBAR[0]))
-#define HOTBAR_DEMOLISH HOTBAR_MACHINES
-#define HOTBAR_Y MAP_VIEW_H
+static bool removing() {
+    return selected >= level.useCount;
+}
+
+#define BAR_Y MAP_VIEW_H  // what is picked, the order, the cost and the clock
+#define HINTS_Y 116       // what the buttons do
 
 // A dashed frame round the cell under the cursor.
 static void drawCursor() {
@@ -31,20 +34,64 @@ static void drawCursor() {
     gfx_resetClip();
 }
 
-static void drawSlot(int x, uint8_t icon, bool picked) {
-    gfx_roundRect(x, HOTBAR_Y + 1, 16, 16, 1, picked ? C_RUST : C_SLATE);
-    drawIcon(icon, x + 4, HOTBAR_Y + 5);
-}
-
-static void drawHotbar() {
-    gfx_fillRect(0, HOTBAR_Y, SCREEN_W, 18, C_GREY); // background
-    for (uint8_t i = 0; i < HOTBAR_MACHINES; i++) {
-        drawSlot(1 + i * 18, HOTBAR[i], selected == i);
+// The machine picked, between arrows (hold BTN_TURN and press left or right), and its price.
+static void drawPicked() {
+    for (uint8_t i = 0; i < 3; i++) {
+        gfx_vline(3 - i, BAR_Y + 9 - 2 + i, 5 - 2 * i, C_GOLD);
+        gfx_vline(24 + i, BAR_Y + 9 - 2 + i, 5 - 2 * i, C_GOLD);
     }
-    drawSlot(111, ICON_DEMOLISH, selected == HOTBAR_DEMOLISH);
+    gfx_roundRect(6, BAR_Y + 1, 16, 16, 1, C_RUST);
+    if (removing()) {
+        drawIcon(ICON_DEMOLISH, 10, BAR_Y + 5);
+        gfx_text(29, BAR_Y + 11, "Remove", C_WHITE);
+        return;
+    }
+    const uint8_t type = level.use[selected];
+    char buf[12];
+    drawIcon(type, 10, BAR_Y + 5);
+    gfx_text(29, BAR_Y + 7, entityName(type), C_WHITE);
+    fmtMoney(buf, level.price[type]);
+    gfx_text(29, BAR_Y + 15, buf, C_GOLD);
 }
 
-// A black box with a frame, stuck to an edge of the screen (or the hotbar): only the corner pointing
+// What is ordered, each item `step` pixels on: how many, and before that how many are in once the factory runs.
+static void drawOrder(int x, int step, bool withDelivered) {
+    for (uint8_t i = 0; i < level.needCount; i++, x += step) {
+        const LevelOrder &order = level.need[i];
+        const uint16_t in = gameDelivered(i);
+        char buf[16], *p = buf;
+        if (withDelivered) {
+            p = fmtStr(fmtInt(p, in), "/");
+        }
+        fmtInt(p, order.amount);
+        gfx_blit(SPR_ITEMS[order.item], x, BAR_Y + 1, ITEM_W, ITEM_H, SPRITE_TRANSPARENT);
+        gfx_text(x + ITEM_W + 1, BAR_Y + 7, buf, in == order.amount ? C_GREEN : C_WHITE);
+    }
+}
+
+// Three orders fit beside the picked machine by their amounts alone. While the factory runs nothing can be picked:
+// they take the whole width, with what is in.
+static void drawStatus() {
+    const bool building = gamePhase() == Phase::Build;
+    char buf[12];
+    gfx_fillRect(0, BAR_Y, SCREEN_W, HINTS_Y - BAR_Y, C_SLATE);
+    if (building) {
+        drawPicked();
+        gfx_vline(65, BAR_Y + 1, 16, C_STONE);
+    }
+    const int x = building ? 68 : 2;
+    drawOrder(x, building ? 20 : 42, !building);
+    fmtMoney(buf, gameCost());
+    gfx_text(x, BAR_Y + 15, buf, C_GOLD);
+    if (!building) {
+        fmtTime(buf, gameSeconds());
+        gfx_text(x + 42, BAR_Y + 15, buf, C_WHITE);
+        fmtInt(fmtStr(buf, "x"), gameSpeed());
+        gfx_text(x + 84, BAR_Y + 15, buf, C_DIAMOND);
+    }
+}
+
+// A black box with a frame, stuck to an edge of the screen (or the bottom bars): only the corner pointing
 // away from the edges is round. It is drawn as a bigger rounded box whose other corners lie past the
 // edges, cut off by the clip. Visible: x0..x1, y0..y1, the frame included.
 #define PANEL_R 2
@@ -57,7 +104,7 @@ static void drawPanel(int x0, int y0, int x1, int y1, bool left, bool top) {
     gfx_resetClip();
 }
 
-// What is under the cursor, in a box on the hotbar: the machine and the ground it stands on.
+// What is under the cursor, in a box on the bottom bars: the machine and the ground it stands on.
 // It sits on the half of the screen away from the cursor, so it never hides the cell it names.
 static void drawInfo() {
     char buf[32];
@@ -86,8 +133,17 @@ static void drawInfo() {
     }
 }
 
-// Hold BTN_DO and move: a line of belts, or (on the REM slot) a line of removals. Starts with it pressed.
+// Hold BTN_DO and move: a line of belts, or (with removing picked) a line of removals. Starts with it pressed.
 static bool dragging = false;
+
+// BTN_TURN acts when it is let go, so that holding it can scroll through the machines without turning one.
+enum class Turn : uint8_t {
+    Up,
+    Down,   // held, and nothing done with it yet
+    Picking // held, and a machine picked with it
+};
+static Turn turn = Turn::Up;
+static bool dpadLocked = false; // a direction held for the picking does not move the cursor: it must be let go first
 
 // Holding a direction moves on by itself, faster the longer it is held.
 #define REPEAT_DELAY 16 // frames held before the first repeat
@@ -110,14 +166,15 @@ static bool directionFires(uint8_t dir, uint8_t button) {
     return (h - REPEAT_DELAY) % rate == 0;
 }
 
+static const uint8_t DIR_BUTTONS[4] = {UP_BUTTON, RIGHT_BUTTON, DOWN_BUTTON, LEFT_BUTTON};
+
 // Moves the cursor one cell for a pressed (or held) direction; returns the direction (0 up .. 3 left)
 // or 0xFF. It stops at the edges of the map. While dragging it moves one cell a frame, so the
 // line stays in one piece.
 static uint8_t updateCursor() {
-    static const uint8_t BUTTONS[4] = {UP_BUTTON, RIGHT_BUTTON, DOWN_BUTTON, LEFT_BUTTON};
     uint8_t moved = 0xFF;
     for (uint8_t dir = 0; dir < 4; dir++) {
-        if (!directionFires(dir, BUTTONS[dir]) || (dragging && moved != 0xFF)) {
+        if (!directionFires(dir, DIR_BUTTONS[dir]) || (dragging && moved != 0xFF)) {
             continue;
         }
         int x = cursorX + DIR_DX[dir], y = cursorY + DIR_DY[dir];
@@ -137,11 +194,11 @@ static uint8_t updateCursor() {
 
 // One step of a drag: the cursor has just moved `dir` from (fromX, fromY) while BTN_DO is held.
 static void dragStep(int fromX, int fromY, uint8_t dir) {
-    if (selected == HOTBAR_DEMOLISH) {
+    if (removing()) {
         gameDemolish(cursorX, cursorY);
         return;
     }
-    if (selected >= HOTBAR_MACHINES || HOTBAR[selected] != ENTITY_CONVEYOR) {
+    if (level.use[selected] != ENTITY_CONVEYOR) {
         return; // only belts are laid in lines
     }
     // A belt on the new cell, pointing on; a belt already there is turned, any other machine is left alone.
@@ -163,46 +220,121 @@ static void dragStep(int fromX, int fromY, uint8_t dir) {
     }
 }
 
-static void updateSelectedEntity() {
-    if (chgame.justPressed(BTN_DO)) {
-        dragging = true; // until it is let go
-        if (selected == HOTBAR_DEMOLISH) {
-            gameDemolish(cursorX, cursorY);
-        } else {
-            gameBuild(cursorX, cursorY, HOTBAR[selected]);
+// `step` 1: the next machine, -1: the one before; removing is the last.
+static void pick(int step) {
+    const int count = level.useCount + 1;
+    selected = (selected + step + count) % count;
+    sfx(Sfx::Pick);
+}
+
+// Whether there is a machine to rotate under the cursor.
+static Entity *rotatable() {
+    Entity *e = getEntityAt(cursorX, cursorY);
+    return e && entityCanRotate(*e) ? e : nullptr;
+}
+
+// BTN_TURN: held with left or right it picks a machine; pressed alone it rotates the one under the cursor, or picks
+// the next one. True while it is held: the cursor stays.
+static bool updateTurn() {
+    if (chgame.justPressed(BTN_TURN)) {
+        turn = Turn::Down;
+        dragging = false;
+    }
+    if (turn == Turn::Up) {
+        return false;
+    }
+    if (!chgame.pressed(BTN_TURN)) {
+        if (turn == Turn::Down) {
+            if (Entity *e = rotatable()) {
+                rotateEntity(*e);
+                sfx(Sfx::Rotate);
+            } else {
+                pick(1);
+            }
         }
+        turn = Turn::Up;
+        return false;
+    }
+    for (uint8_t dir = 0; dir < 4; dir++) {
+        if (directionFires(dir, DIR_BUTTONS[dir])) {
+            turn = Turn::Picking; // up and down pick nothing, but the button was not meant to rotate
+            dpadLocked = true;
+            if (DIR_DX[dir]) {
+                pick(DIR_DX[dir]);
+            }
+        }
+    }
+    return true;
+}
+
+static void updateBuilding() {
+    if (chgame.justPressed(SELECT_BUTTON)) {
+        gameRun();
         return;
     }
-
-    if (chgame.justPressed(BTN_TURN)) {
-        if (Entity *e = getEntityAt(cursorX, cursorY)) {
-            if (entityCanRotate(*e)) {
-                sfx(Sfx::Rotate);
-            }
-            rotateEntity(*e);
+    if (updateTurn()) {
+        return;
+    }
+    if (dpadLocked) {
+        dpadLocked = false;
+        for (uint8_t dir = 0; dir < 4; dir++) {
+            dpadLocked |= chgame.pressed(DIR_BUTTONS[dir]);
+            heldFrames[dir] = 0;
+        }
+        if (dpadLocked) {
             return;
         }
     }
-    if (chgame.justPressed(SELECT_BUTTON)) {
-        selected = selected == HOTBAR_DEMOLISH ? 0 : selected + 1;
-        sfx(Sfx::Pick);
+    if (dragging && !chgame.pressed(BTN_DO)) {
+        dragging = false;
+    }
+    int fromX = cursorX, fromY = cursorY;
+    uint8_t moved = updateCursor();
+    if (dragging && moved != 0xFF) {
+        dragStep(fromX, fromY, moved);
+        return;
+    }
+    if (chgame.justPressed(BTN_DO)) {
+        dragging = true; // until it is let go
+        if (removing()) {
+            gameDemolish(cursorX, cursorY);
+        } else {
+            gameBuild(cursorX, cursorY, level.use[selected]);
+        }
     }
 }
 
-static void drawBar() {
-    gfx_fillRect(0, 116, SCREEN_W, 12, C_STONE); // background
-
-    drawButton(Button::Do, 0, 117);
-    gfx_text(17, 124, selected == HOTBAR_DEMOLISH ? "Remove" : "Place", C_WHITE);
-
-    const Entity *e = getEntityAt(cursorX, cursorY);
-    if (e && entityCanRotate(*e)) {
-        drawButton(Button::Turn, 44, 117);
-        gfx_text(61, 124, "Rotate", C_WHITE);
+static void updateRunning() {
+    if (chgame.justPressed(SELECT_BUTTON)) {
+        gameStop();
+        return;
     }
+    if (chgame.justPressed(BTN_TURN)) {
+        gameNextSpeed();
+    }
+    for (uint8_t dir = 0; dir < 4; dir++) {
+        if (directionFires(dir, DIR_BUTTONS[dir])) {
+            scrollBy(DIR_DX[dir], DIR_DY[dir]);
+        }
+    }
+}
 
-    drawButton(Button::Select, 96, 117);
-    gfx_text(112, 124, "Pick", C_WHITE);
+static void drawHint(Button button, int x, const char *text) {
+    drawButton(button, x, HINTS_Y + 1);
+    gfx_text(x + 17, HINTS_Y + 8, text, C_WHITE);
+}
+
+static void drawHints() {
+    gfx_fillRect(0, HINTS_Y, SCREEN_W, SCREEN_H - HINTS_Y, C_STONE);
+    if (gamePhase() == Phase::Build) {
+        drawHint(Button::Do, 0, removing() ? "Remove" : "Place");
+        drawHint(Button::Turn, 45, rotatable() ? "Rotate" : "Next");
+        drawHint(Button::Select, 90, "Start");
+    } else if (gamePhase() == Phase::Run) {
+        drawHint(Button::Turn, 0, "Speed");
+        drawHint(Button::Start, 45, "Menu");
+        drawHint(Button::Select, 90, "Stop");
+    }
 }
 
 void initUi() {
@@ -215,30 +347,25 @@ void initUi() {
 }
 
 void updateUi() {
+    const bool over = dialogActive() || menuOpen(); // the game
+    if (over || gamePhase() != Phase::Build) {
+        dragging = false;
+        turn = Turn::Up;
+        dpadLocked = true; // for when building goes on
+    }
     if (dialogActive()) {
-        dragging = false;
         updateDialog();
-        return;
-    }
-    if (menuOpen()) {
-        dragging = false;
+    } else if (menuOpen()) {
         updateMenu();
-        return;
-    }
-    if (chgame.justPressed(START_BUTTON)) {
+    } else if (gamePhase() == Phase::Done) {
+        updateResult();
+    } else if (chgame.justPressed(START_BUTTON)) {
         openMenu();
-        return;
+    } else if (gamePhase() == Phase::Run) {
+        updateRunning();
+    } else {
+        updateBuilding();
     }
-    if (dragging && !chgame.pressed(BTN_DO)) {
-        dragging = false;
-    }
-    int fromX = cursorX, fromY = cursorY;
-    uint8_t moved = updateCursor();
-    if (dragging && moved != 0xFF) {
-        dragStep(fromX, fromY, moved);
-        return;
-    }
-    updateSelectedEntity();
 }
 
 bool uiPaused() {
@@ -246,11 +373,14 @@ bool uiPaused() {
 }
 
 void drawUi() {
-    drawCursor();
+    if (gamePhase() == Phase::Build) {
+        drawCursor();
+        drawInfo();
+    }
     drawToast();
-    drawInfo();
-    drawBar();
-    drawHotbar();
+    drawHints();
+    drawStatus();
+    drawResult();
     drawMenu();
     drawDialog();
 }

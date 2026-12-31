@@ -1,7 +1,7 @@
 #pragma once
 #include <stdint.h>
 
-// Messages: a box over the game, one at a time, closed with A. The game waits while one is open.
+// Messages: a box over the game, one at a time, closed with BTN_DO. The game waits while one is open.
 // The text has its own line breaks ('\n'): at most DIALOG_COLS characters a line and DIALOG_ROWS lines
 // (the built-in 5x7 font in a box of nearly the whole screen).
 #define DIALOG_COLS 19

@@ -30,11 +30,11 @@ fast it delivers and how little it costs.
 
 | | Limit | Now | Expected at the end (estimate) |
 |---|---|---|---|
-| Flash | 50,432 B (keeps both save pages) | 34,424 B | about 45 KB |
-| Static RAM | 18,416 B | 16,316 B | about 17 KB |
+| Flash | 50,432 B (keeps both save pages) | 36,716 B | about 45 KB |
+| Static RAM | 18,416 B | 16,276 B | about 17 KB |
 | Save record | 244 B, one record | none until stage 6 | 240 B |
 
-- Flash still to come: parser about 2 KB, screens about 2 KB, recipe book about 1 KB,
+- Flash still to come: parser about 2 KB, the briefing and the level list about 1 KB, recipe book about 1 KB,
   three machines about 3 KB.
 - RAM still to come: the current level (about 0.2 KB), the level list (about 0.4 KB).
 - The card library `CHSd` **only reads**, so ratings and the factory stay in the console's flash.
@@ -76,14 +76,22 @@ Menu: *Resume*, *Recipes*, *Briefing*, *Clear factory* (asks), *Levels*, *Alt mo
 |   map: 8 x 6 cells, no top bar |
 |                                |
 +--------------------------------+
-| <[icon]> Assembler | (i)3/10 (i)0/5  |   18 px: the picked machine and its price;
-|          $120      | $245   0:42 x2  |   the order, the factory's cost, the clock
+| <[icon]> Assembler | (i)10 (i)5   |   18 px, building: the picked machine and its price;
+|          $120      | $245         |   the order, the factory's cost
 +--------------------------------+
 | (A) Place  (B) Rotate (SEL) Start |      12 px: button hints
 +--------------------------------+
+
++--------------------------------+
+| (i)3/10    (i)0/5              |   running: what is in, over the whole width,
+| $245       0:42       x2       |   the cost, the clock, the speed
++--------------------------------+
+| (B) Speed  (STA) Menu (SEL) Stop |
++--------------------------------+
 ```
 
-Only the picked machine is shown. The list holds the level's machines, then REM. Orders use the 8x8 item icons, so three fit.
+Only the picked machine is shown. The list holds the level's machines, then REM. Orders use the 8x8 item icons, so three fit: by
+their amounts alone while building, when nothing is in yet, and as 999/999 while running, when nothing can be picked.
 
 ### Recipe book
 
@@ -228,9 +236,15 @@ One branch and one PR each. Every stage builds, runs and can be played.
   *Result:* checked in the web emulator, also in mid-scroll (`Builtin.h` has the three maps). A sandbox until stage 4: machines
   are free, the controls and the hotbar are the old ones. The save code is gone from the sources; stage 6 can take its packing
   of cells from `git show 921a2cb:FactoryDesigner/src/game/SaveGame.cpp`. Flash 34,424 B, RAM 16,316 B.
-- [ ] **4. Build and run.** Phases, orders, clock, cost, speeds, new controls, bottom bars, menu, result screen.
+- [x] **4. Build and run.** Phases, orders, clock, cost, speeds, new controls, bottom bars, menu, result screen.
   *Done when:* the same factory gives the same time at x1, x2 and x4, and after a stop and a restart. A full 240-cell map keeps up at x4;
   if not, the top speed drops to what does.
+  *Result:* `tests/sim` runs the real machines on the PC: the same time at every speed, with the speed changed on the way, after a
+  stop at any moment, and built in another order. The web emulator, whose timing is measured on a real console, shows a full 24x10 map
+  at x4 at 60 updates a second, with its belts moving or all jammed. A made-up worst case, with a quarter of the map jammed splitters
+  and a quarter smelters with belts against their sides, gets 56 (x3.7), so x4 stays. Ratings are shown but not kept until stage 6; the
+  result offers only *Improve* and the menu has no *Recipes*, *Briefing* or *Levels* until their stages. The star and the coin
+  are first drafts. Flash 36,716 B, RAM 16,276 B.
 - [ ] **5. Levels from the card.** Parser, tests, checker, level list, briefing, error messages. The built-in level goes.
   *Done when:* a new file on the card can be played without a rebuild, and every bad test file names the right line.
 - [ ] **6. Saving.** Settings, factory, ratings.
@@ -269,7 +283,7 @@ Drawn from scratch in the present style. The licence of the pack in `Assets/` fo
 | `CHSd` has, by its README, never read a real card, and there is no console to test on | Trial in stage 2, in emulators only. Reading on real hardware stays **unverified** until someone runs it |
 | The VS Code emulator may not take card files from a cart | The same emulator core does so on the web page (stage 2). It never deletes old files from its card |
 | The task that copies the game to rpiconsole sends only the `.chg`, without the levels | Before stage 5: send the `.chgame`, or put `FACTORY` on its card |
-| x4 on a full map may be too slow | Measured in stage 4, and on hardware when possible |
+| x4 on a full map may be too slow | Measured in stage 4 in the emulator: it keeps up. To be tried on hardware when possible |
 | Flash or RAM runs out | Numbers in every PR; first to go: `robot`, then the title scene |
 | Best cost and best time can come from different factories | Intended: two separate challenges |
 

@@ -56,6 +56,7 @@ MapView mapView();
 #define SCROLL_MARGIN 1
 // Scrolls as little as possible so (x, y) is on screen, with SCROLL_MARGIN cells around it: past the fence at the edges.
 void scrollToCell(int x, int y);
+void scrollBy(int dx, int dy);    // by so many cells, up to the fence
 void scrollNow();                 // jumps to where the view is going
 void scrollToCorner(int x, int y); // jumps there with (x, y) in the top left corner
 void updateMap();                 // once a frame: moves the view a step on

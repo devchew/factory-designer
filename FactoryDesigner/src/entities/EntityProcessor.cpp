@@ -39,8 +39,12 @@ static const Recipe *findRecipe(uint8_t machine, uint8_t a, uint8_t b, bool part
     return nullptr;
 }
 
-static void entityProcessorUpdate(Entity &entity) {
+HOT static void entityProcessorUpdate(Entity &entity) {
     ItemSlot *in = entity.itemSlots;
+    if (in[0].progress > 0 && in[0].progress + 1 < processTime(entity)) {
+        in[0].progress++; // in the works: it has all it needs, and nothing more comes in
+        return;
+    }
     const Recipe *recipe = in[0].itemType == ITEM_NONE ? nullptr : findRecipe(entity.type, in[0].itemType, in[1].itemType, false);
     entity.working = recipe != nullptr;
 
@@ -49,6 +53,7 @@ static void entityProcessorUpdate(Entity &entity) {
             return;
         }
         in[0] = in[1] = ItemSlot{};
+        entity.working = false; // room for the next ones
         processorOut(entity) = recipe->out;
     }
     // The result goes out at once, or waits for room (and the next items wait for it).

@@ -53,7 +53,7 @@ struct Entity {
     uint8_t type; // ENTITY_*
     uint8_t x, y;
     uint8_t direction : 2; // 0: up, 1: right, 2: down, 3: left
-    uint8_t working : 1;   // which of the two loops of its sheet is drawn
+    uint8_t working : 1;   // it has all it needs and takes nothing more; which of the two loops of its sheet is drawn
     uint8_t turn : 1;      // splitter: the side the next item goes to, 0 left, 1 right
     ItemSlot itemSlots[MAX_ITEM_SLOTS];
 };
@@ -67,8 +67,16 @@ struct SpriteSheet {
     uint8_t flip[4];       // FLIP_*, by direction
     uint8_t idleFrames;    // looped at the belts' pace while not working; 0 = holds the first working frame
     uint8_t workingFrames; // looped while working; 0 = looks the same as idle
-    uint8_t animTicks;     // game frames per working frame
+    uint8_t animTicks;     // updates per working frame
 };
+
+// For what runs for every machine in every update, up to 960 times a frame on a full map at x4: the sketch is built
+// for size, these for speed.
+#ifdef __clang__ // the tests on a PC
+#define HOT
+#else
+#define HOT __attribute__((optimize("O2")))
+#endif
 
 struct EntityBehavior {
     const SpriteSheet *sheet;
@@ -83,8 +91,8 @@ struct EntityBehavior {
 
 // The sides (IO_IN, IO_OUT) of an entity as it faces now.
 uint8_t entityIO(const Entity &entity);
-// Draws the entity at its cell from its sheet, its frame picked from the idle or the working ones by the game's
-// frame count, so every entity at the same pace is in step (belts line up).
+// Draws the entity at its cell from its sheet, its frame picked from the idle or the working ones by
+// entityTicks, so every entity at the same pace is in step (belts line up).
 void entityDrawSprite(Entity &entity);
 // Alt mode (altMode, Game.h) only, for a drawOverlay: a progress bar along the bottom of the cell,
 // `done` of `total`; and a red dot in its top right corner for an output that is stuck.
@@ -95,7 +103,13 @@ void entityDrawBlocked(const Entity &entity);
 // depends only on how it is laid out, not on the order it was built in.
 extern Entity entities[MAP_MAX_CELLS];
 
+// Updates since the machines were last empty. It is the game's clock (60 a second at normal speed), and what the
+// sprites are animated by: machines stand still while the time does.
+extern uint32_t entityTicks;
+
 void initEntities(); // after loadMap: an empty map, with a ramp on every dock of the loading bay
+// Every machine as if it had just been built: nothing on the belts or in the works, entityTicks at 0.
+void resetEntities();
 // Whether an entity of `entityType` may be built on a map tile of `tileType` (MAP_*).
 bool canPlaceEntity(uint8_t tileType, uint8_t entityType);
 const char *entityName(uint8_t entityType);
@@ -116,8 +130,30 @@ Entity *getEntityAt(int x, int y);
 void updateEntities();
 void drawEntities();
 
+// The cell next to one of `entities` on side `dir`, with a machine or empty; nullptr past the edge of the map.
+inline Entity *entityNeighbour(const Entity &from, uint8_t dir) {
+    Entity *e = const_cast<Entity *>(&from);
+    if (dir & 1) {
+        return dir == 1 ? (from.x + 1 < mapWidth ? e + 1 : nullptr) : (from.x > 0 ? e - 1 : nullptr);
+    }
+    return dir ? (from.y + 1 < mapHeight ? e + mapWidth : nullptr) : (from.y > 0 ? e - mapWidth : nullptr);
+}
+
+// Whether what is on side `dir` surely takes nothing now: a full belt or splitter, or a working machine. In a jam every
+// machine on the map asks in every update: this answers most of them without a call.
+inline bool entityJammed(const Entity &from, uint8_t dir) {
+    const Entity *to = entityNeighbour(from, dir);
+    return to && (to->working || ((to->type == ENTITY_CONVEYOR || to->type == ENTITY_SPLITTER) && to->itemSlots[1].itemType != ITEM_NONE));
+}
+
 // Hands `itemType` to the neighbour on side `dir`, if `from` outputs there, the neighbour
 // takes input from that side and has room. The only way items move between entities.
-bool entityPush(Entity &from, uint8_t dir, uint8_t itemType);
+bool entityPushOpen(Entity &from, uint8_t dir, uint8_t itemType); // the same for one that is not jammed
+inline bool entityPush(Entity &from, uint8_t dir, uint8_t itemType) {
+    return !entityJammed(from, dir) && entityPushOpen(from, dir, itemType);
+}
 // Whether entityPush would take the item now, with nothing moved.
-bool entityCanPush(const Entity &from, uint8_t dir, uint8_t itemType);
+bool entityCanPushOpen(const Entity &from, uint8_t dir, uint8_t itemType);
+inline bool entityCanPush(const Entity &from, uint8_t dir, uint8_t itemType) {
+    return !entityJammed(from, dir) && entityCanPushOpen(from, dir, itemType);
+}

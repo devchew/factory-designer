@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests that run on the PC: the levels' files, and the SD card reader on card images.
+# Tests that run on the PC: the levels' files, the SD card reader on card images, and the time a factory takes.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 require_cli
@@ -15,4 +15,10 @@ trap 'rm -rf "$WORK"' EXIT
 "${CXX:-c++}" -std=c++17 -Wall -Wextra -g -fsanitize=address,undefined -I "$ROOT/tests/card" -I "$CHSD/src" \
   "$ROOT/tests/card/card_test.cpp" "$ROOT/FactoryDesigner/src/level/Card.cpp" "$CHSD/src/Fat.cpp" -o "$WORK/card_test"
 "$PYTHON" "$ROOT/tests/card/run.py" "$WORK/card_test" "$CHSD" "$WORK"
+
+SRC="$ROOT/FactoryDesigner/src"
+"${CXX:-c++}" -std=c++17 -Wall -Wextra -Wno-unused-parameter -g -fsanitize=address,undefined -I "$ROOT/tests/sim" \
+  "$ROOT/tests/sim/sim_test.cpp" "$SRC"/entities/*.cpp "$SRC"/game/Game.cpp "$SRC"/game/Items.cpp "$SRC"/map/Map.cpp \
+  "$SRC"/gfx/SpritePack.cpp -o "$WORK/sim_test"
+"$WORK/sim_test"
 echo "== All tests passed =="

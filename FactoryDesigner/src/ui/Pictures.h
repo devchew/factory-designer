@@ -6,7 +6,7 @@
 // of its bitmaps into flash for each of them.
 
 enum class Button : uint8_t {
-    Do,   // BTN_DO: B, or A if they are swapped
+    Do,   // BTN_DO: A, or B if they are swapped
     Turn, // BTN_TURN: the other one
     Start,
     Select,
@@ -21,5 +21,11 @@ void drawIcon(uint8_t icon, int x, int y);
 // Text in the built-in 5x7 font (y = the top of the glyphs); the game's small font stays the current one.
 void bigText(int x, int y, const char *s, uint8_t c);
 int bigTextWidth(const char *s);
+
+// Three stars, or coins, `rating` of them full; RATING_W wide.
+enum class Rating : uint8_t { Stars, Coins };
+#define RATING_W 28
+void drawRating(Rating kind, uint8_t rating, int x, int y);
+
 // Small arrows on the right edge of a list `h` pixels high: there is more above, or below.
 void drawListArrows(int y, int h, bool above, bool below);

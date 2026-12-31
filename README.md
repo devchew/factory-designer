@@ -2,28 +2,37 @@
 
 A game for the [CHGame](https://github.com/bateske/CHGame) handheld (CH32X035 RISC-V, 128x128 LCD).
 It grew out of a Diamond Mine clone and is being turned into a game of factory challenges: see [PLAN.md](PLAN.md).
-For now it is a sandbox: one map, every machine free, no goal.
+For now it has one level, built into the program.
 
 ## How to play
 
+Each level gives a map, the machines you may use and an order. Design a factory while the time stands still, start it, and
+get rated: up to three stars for how fast it fills the order, and up to three coins for how little it costs.
+
 Drills mine the ore under them (coal, iron, copper, silver, diamonds), belts carry it to a ramp of the loading bay at
-the top, and the bay takes everything it gets. A smelter turns ore into bars, silver must go through a crusher first, and a
-splitter shares one belt out to its left and right. Nothing can be built on rocks. The map scrolls both ways, up to
-the fence around it.
+the top. A smelter turns ore into bars, silver must go through a crusher first, and a splitter shares one belt out to its
+left and right. The bay takes everything it gets; what is not ordered, or is over the order, vanishes. Nothing can be built
+on rocks. The map scrolls both ways, up to the fence around it.
+
+Machines have a price and there is no limit on how many you build. The cost is what stands when the order is complete:
+taking a machine down gives its full price back. While the factory runs you can only watch it. Stopping it empties the
+belts and machines and sets the clock to zero; the factory stays. The clock counts the game's time, so running at x2 or x4
+does not change the rating, and the same factory always takes the same time.
 
 The game starts on a title screen, with a small factory at work behind it. START begins, SELECT lists the levels on the
-SD card; they cannot be played yet. **Nothing is saved for now**, neither the factory nor the settings.
+SD card; they cannot be played yet. **Nothing is saved for now**: not the factory, the ratings or the settings.
 
-| Button | In the game | In the menu / a message |
-|---|---|---|
-| D-pad | move the cursor (it stops at the edges; held, it moves on by itself, faster and faster) | pick an option |
-| B | build the selected machine (or remove, on the REM slot) | pick |
-| hold B + D-pad | lay a line of belts, each pointing the way you go (on REM: remove along the way) | |
-| A | rotate the machine under the cursor | close / next |
-| SELECT | next machine in the hotbar | |
-| START | open the menu: *Resume*, *Clear factory* (B twice), *Alt mode*, *Swap A/B*, *Sound*, *Music* | close the menu |
+| Button | Building | Running | In the menu / a message |
+|---|---|---|---|
+| D-pad | move the cursor (held, it moves on by itself, faster and faster) | scroll the map | pick an option |
+| A | place the machine, or remove with *Remove* picked | | pick / OK |
+| hold A + D-pad | lay a line of belts, each pointing the way you go, or remove along the way | | |
+| B | rotate the machine under the cursor; on an empty cell, the next machine | next speed: x1, x2, x4 | close |
+| hold B + left / right | scroll through the machines | | |
+| SELECT | start the factory | stop it | |
+| START | open the menu: *Resume*, *Clear factory* (A twice), *Alt mode*, *Swap A/B*, *Sound*, *Music* | the same; the factory waits | close the menu |
 
-*Swap A/B* turns A and B round everywhere: A builds and picks, B rotates and closes.
+*Swap A/B* turns A and B round everywhere: B places and picks, A rotates and closes.
 
 *Sound* turns all sound on or off; *Music* only the tune in the background.
 
@@ -31,8 +40,8 @@ SD card; they cannot be played yet. **Nothing is saved for now**, neither the fa
 drill, smelter or crusher for the item in the works, and a red dot in the corner of one whose output is stuck
 (a drill, smelter, crusher or splitter with nowhere to put its item).
 
-The game code is in `FactoryDesigner/src/`: `level/` (the levels on the SD card, the built-in map), `game/` (building, items, sounds), `map/` (the map, its view and the fence), `entities/`
-(drill, conveyor, splitter, ramp; smelter and crusher share `EntityProcessor`), `gfx/` (packed sprites) and `ui/` (title screen, cursor and hotbar, messages, menu, list of levels).
+The game code is in `FactoryDesigner/src/`: `level/` (what a level asks for, the levels on the SD card, the built-in one), `game/` (building and running, the clock, deliveries and ratings, items, sounds), `map/` (the map, its view and the fence), `entities/`
+(drill, conveyor, splitter, ramp; smelter and crusher share `EntityProcessor`), `gfx/` (packed sprites) and `ui/` (title screen, cursor and bottom bars, messages, menu, result, list of levels).
 
 ## Prerequisites
 
@@ -59,7 +68,7 @@ and generates the IntelliSense config (see below).
 ```bash
 bash scripts/build.sh          # compile for Rev1 -> build/FactoryDesigner.ino.bin (.hex/.elf/.chg)
 bash scripts/build.sh rev0     # compile for the legacy Rev0 board
-bash scripts/test.sh           # tests on the PC: the level files, the SD card reader
+bash scripts/test.sh           # tests on the PC: the level files, the SD card reader, the time a factory takes
 ```
 
 The Rev1 build also makes `build/FactoryDesigner.chgame`: the program together with the levels for its SD card.
@@ -117,7 +126,7 @@ outline, animation frames with onion skin, `.r4` turns, resizing). Saving a spri
   **CHGame: Rename Sprite** (or rename the file): the scenes that use it follow.
 - *Kind* in the editor: `single`; `r4`, the four turns of a square sprite (`SPR_CONVEYOR[4]`: as drawn, then 90, 180
   and 270 degrees clockwise; draw only one direction); `frames`, an animation (`SPR_CONVEYOR_R[8]` and
-  `SPR_CONVEYOR_R_FRAMES`; pick the frame yourself, for example from `chgame.frameCount`).
+  `SPR_CONVEYOR_R_FRAMES`; pick the frame yourself, for example from `chgame.frameCount`, or `entityTicks` for what must stand still with the factory).
 - Some directions have no sprite of their own, to save flash: the game draws another one mirrored. Belts to or from the
   left, and the splitter, smelter and crusher facing left, are the ones for the right; the belt and the crusher facing
   down are the ones facing up.
@@ -180,7 +189,7 @@ A machine that turns one or two kinds of item into another one needs no code of 
 3. `EntityProcessor.cpp`: `RECIPES`, `processTime`, its pack and `SpriteSheet`, and its `EntityBehavior`:
    `PROCESSOR_IO_ONE` for one item, in at the back; `PROCESSOR_IO_TWO` for two, in at the back and both sides.
    A machine with two kinds takes one of each and starts when it has both.
-4. `Pictures.cpp`: its icon; `Ui.cpp`: `HOTBAR` (room for one more machine).
+4. `Pictures.cpp`: its icon; `Builtin.h`: `use` and `price` of the level.
 
 It costs about 1 KB of flash with its sprites, and a few bytes of RAM: `Entity` is the same 8 bytes for every type.
 

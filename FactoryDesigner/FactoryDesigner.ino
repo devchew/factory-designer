@@ -39,7 +39,7 @@ void loop() {
     } else {
         updateUi();
         if (!uiPaused()) {
-            updateEntities();
+            gameUpdate();
         }
     }
     updateMap();
@@ -65,8 +65,7 @@ void loop() {
         return;
     }
     pal::commit();
-    gfx_clear(C_BLACK);
-    drawMap();
+    drawMap(); // with the bars it covers the whole screen
     drawEntities();
     drawUi();
     gfx_flushAsync(); // sent by DMA while the next frame's logic runs

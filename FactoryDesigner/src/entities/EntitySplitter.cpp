@@ -42,7 +42,7 @@ static uint8_t step(uint8_t progress, uint8_t limit) {
     return progress + BELT_SPEED < limit ? progress + BELT_SPEED : limit;
 }
 
-static void entitySplitterUpdate(Entity &entity) {
+HOT static void entitySplitterUpdate(Entity &entity) {
     ItemSlot *s = entity.itemSlots;
     if (s[0].itemType == ITEM_NONE) {
         return; // kept packed: no first item, no items

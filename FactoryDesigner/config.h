@@ -3,11 +3,11 @@
 #include <CHGame.h>
 #include "src/sprites/sprites.h"
 
-// The buttons by what they do. By default B builds, buys and picks; A rotates, closes and goes on.
+// The buttons by what they do. By default A builds and picks; B rotates and closes.
 // The menu's Swap A/B turns them round (swapAB). Their pictures follow (drawButton, ui/Pictures.h).
 extern bool swapAB;
-#define BTN_DO (swapAB ? A_BUTTON : B_BUTTON)   // build, buy, pick in the menu
-#define BTN_TURN (swapAB ? B_BUTTON : A_BUTTON) // rotate, close the menu, next message
+#define BTN_DO (swapAB ? B_BUTTON : A_BUTTON)   // build, pick in the menu, next message
+#define BTN_TURN (swapAB ? A_BUTTON : B_BUTTON) // rotate, next machine, close the menu
 
 // Palette indices of sprites/factory-designer.hex (the CHGame colour names, WHITE, GOLD ..., are for another palette).
 #define C_BLACK 0
@@ -30,4 +30,4 @@ extern bool swapAB;
 #define MAP_MAX_CELLS 240 // of the largest map: its width times its height, the loading bay's rows included
 #define SCREEN_W 128
 #define SCREEN_H 128
-#define MAP_VIEW_H 98 // the part of the screen the map is on, from the top: the hotbar starts below it
+#define MAP_VIEW_H 98 // the part of the screen the map is on, from the top: the bottom bars start below it

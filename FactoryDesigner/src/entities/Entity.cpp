@@ -32,7 +32,7 @@ void entityDrawSprite(Entity &entity) {
     const uint8_t ticks = working ? sheet.animTicks : BELT_ANIM_TICKS;
     uint8_t frame = sheet.first[entity.direction] + (working ? sheet.idleFrames : 0);
     if (count > 1) {
-        frame += (chgame.frameCount / ticks) % count;
+        frame += (entityTicks / ticks) % count;
     }
     drawTile(sheet.tiles, frame, mapScreenX(entity.x), mapScreenY(entity.y), sheet.flip[entity.direction]);
 }
@@ -54,6 +54,7 @@ void entityDrawBlocked(const Entity &entity) {
 }
 
 Entity entities[MAP_MAX_CELLS];
+uint32_t entityTicks = 0;
 
 static int lastPlaced = -1; // the cell of the last entity placed
 
@@ -70,6 +71,18 @@ void initEntities() {
         }
     }
     lastPlaced = -1; // the player's first entity does not face like a ramp
+    entityTicks = 0;
+}
+
+void resetEntities() {
+    for (Entity &e : entities) {
+        e.working = 0;
+        e.turn = 0;
+        for (ItemSlot &s : e.itemSlots) {
+            s = ItemSlot{};
+        }
+    }
+    entityTicks = 0;
 }
 
 bool canPlaceEntity(uint8_t tileType, uint8_t entityType) {
@@ -91,7 +104,7 @@ bool canPlaceEntity(uint8_t tileType, uint8_t entityType) {
 const char *entityName(uint8_t entityType) {
     switch (entityType) {
     case ENTITY_CONVEYOR:
-        return "Conveyor";
+        return "Belt";
     case ENTITY_DRILL:
         return "Drill";
     case ENTITY_SMELTER:
@@ -149,20 +162,23 @@ Entity *getEntityAt(int x, int y) {
 }
 
 // The neighbour that takes `from`'s items on side `dir`: `from` outputs there and it takes input from that side.
-static Entity *pushTarget(const Entity &from, uint8_t dir) {
-    if (!(entityIO(from) & IO_OUT(dir))) {
+HOT static Entity *pushTarget(const Entity &from, uint8_t dir) {
+    Entity *to = entityNeighbour(from, dir);
+    if (!to || to->type == ENTITY_NONE) {
         return nullptr;
     }
-    Entity *to = getEntityAt(from.x + DIR_DX[dir], from.y + DIR_DY[dir]);
-    return to && (entityIO(*to) & IO_IN((dir + 2) & 3)) ? to : nullptr;
+    // Each side as it is while the machine faces up: quicker than turning all of them, as entityIO does.
+    const bool out = BEHAVIORS[from.type]->io & IO_OUT((dir - from.direction) & 3);
+    const bool in = BEHAVIORS[to->type]->io & IO_IN((dir + 2 - to->direction) & 3);
+    return out && in ? to : nullptr;
 }
 
-bool entityPush(Entity &from, uint8_t dir, uint8_t itemType) {
+HOT bool entityPushOpen(Entity &from, uint8_t dir, uint8_t itemType) {
     Entity *to = pushTarget(from, dir);
     return to && BEHAVIORS[to->type]->accept(*to, itemType, (dir + 2) & 3);
 }
 
-bool entityCanPush(const Entity &from, uint8_t dir, uint8_t itemType) {
+HOT bool entityCanPushOpen(const Entity &from, uint8_t dir, uint8_t itemType) {
     const Entity *to = pushTarget(from, dir);
     if (!to || to->type == ENTITY_RAMP) {
         return to; // a ramp takes everything
@@ -171,7 +187,8 @@ bool entityCanPush(const Entity &from, uint8_t dir, uint8_t itemType) {
     return BEHAVIORS[to->type]->accept(copy, itemType, (dir + 2) & 3);
 }
 
-void updateEntities() {
+HOT void updateEntities() {
+    entityTicks++;
     for (Entity &e : entities) {
         if (e.type != ENTITY_NONE) {
             BEHAVIORS[e.type]->update(e);

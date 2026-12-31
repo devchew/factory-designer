@@ -90,8 +90,8 @@ void drawMenu() {
             gfx_roundRect(MENU_X + 3, y, MENU_W - 6, MENU_ROW_H - 2, 2, C_GOLD);
         }
         const bool sure = selected && confirmClear;
-        bigText(MENU_X + 7, y + 2, !sure ? NAMES[r] : swapAB ? "Sure? A again"
-                                                             : "Sure? B again",
+        bigText(MENU_X + 7, y + 2, !sure ? NAMES[r] : swapAB ? "Sure? B again"
+                                                             : "Sure? A again",
                 sure ? C_RED : C_WHITE);
         if (r == MENU_ALT || r == MENU_SWAP || r == MENU_SOUND || r == MENU_MUSIC) {
             bool on = r == MENU_ALT ? altMode : r == MENU_SWAP  ? swapAB

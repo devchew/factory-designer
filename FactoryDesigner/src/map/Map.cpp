@@ -89,6 +89,13 @@ MapView mapView() {
             (int8_t)cellAt(mapScrollX + SCREEN_W - 1), (int8_t)cellAt(mapScrollY + mapViewHeight - 1)};
 }
 
+// Never more than one cell past the map.
+static int8_t limitCorner(int first, int visible, int size) {
+    const int last = size + 1 - visible;
+    first = first > last ? last : first;
+    return first < -1 ? -1 : first;
+}
+
 // One axis of scrollToCell: the first cell on screen, so that cell `at` is among the `visible` ones.
 static int8_t scrollAxis(int first, int at, int visible, int size) {
     if (at < first + SCROLL_MARGIN) {
@@ -96,15 +103,17 @@ static int8_t scrollAxis(int first, int at, int visible, int size) {
     } else if (at >= first + visible - SCROLL_MARGIN) {
         first = at - visible + SCROLL_MARGIN + 1;
     }
-    // Never more than one cell past the map.
-    const int last = size + 1 - visible;
-    first = first > last ? last : first;
-    return first < -1 ? -1 : first;
+    return limitCorner(first, visible, size);
 }
 
 void scrollToCell(int x, int y) {
     cornerX = scrollAxis(cornerX, x, VIEW_COLS, mapWidth);
     cornerY = scrollAxis(cornerY, y, VIEW_ROWS, mapHeight);
+}
+
+void scrollBy(int dx, int dy) {
+    cornerX = limitCorner(cornerX + dx, VIEW_COLS, mapWidth);
+    cornerY = limitCorner(cornerY + dy, VIEW_ROWS, mapHeight);
 }
 
 void scrollNow() {
