@@ -1,0 +1,274 @@
+# Factory Designer: plan
+
+A factory puzzle game for the CHGame handheld, grown out of the Diamond Mine clone in this repository.
+Each level gives a map, a list of allowed machines and an order. Design a factory, start it, and get rated on how
+fast it delivers and how little it costs.
+
+## 1. Decisions
+
+| Topic | Decision |
+|---|---|
+| Goal | Deliver 1-3 kinds of item in given amounts |
+| Machines | Each level lists the allowed ones; no limit on how many; each has a price |
+| Ratings | 0-3 stars for time and, separately, 0-3 coins for cost; the best of each is kept, also from different runs |
+| Cost | The sum of the prices of what stands when the order is complete; removing gives the full price back |
+| Phases | Build with time stopped, then run. While it runs you can only watch, scroll and stop |
+| Stop | Back to building: belts and machines emptied, clock and deliveries at zero, the factory stays |
+| Speed | x1 / x2 / x4 while running; the clock counts game time, so ratings do not change |
+| Losing | Not possible |
+| Levels | Text files on the SD card, all open from the start; players can add their own. The card is required |
+| Map | Size set by the level; scrolls both ways; a fence around it |
+| Terrain | Ore and rock (permanent). Water is reserved in the format and comes later |
+| Loading bay | 6 cells wide (was 8), 3 ramps, at the top; its column is set by the level |
+| Ramps | Take everything; items not ordered, or over the order, vanish |
+| Belts | One speed |
+| Recipe book | A grid of item icons; each item shows its machine and ingredients, and the ingredients open in turn |
+| Removed | Story, contracts, money, shop, stock, land for sale, dynamite, belt upgrades |
+| Language | Game, README and code comments in English; level texts are up to their author (ASCII only) |
+
+## 2. Hardware limits
+
+| | Limit | Now | Expected at the end (estimate) |
+|---|---|---|---|
+| Flash | 50,432 B (keeps both save pages) | 39,468 B | about 45 KB |
+| Static RAM | 18,416 B | about 15.6 KB | about 17 KB |
+| Save record | 244 B, one record | about 180 B | 240 B |
+
+- Flash: removing the old game gives back about 4 KB. New: card library 1.7 KB, parser about 2 KB, screens about 2 KB, recipe book about 1 KB,
+  three machines about 3 KB.
+- RAM: 240 machines at 8 B (+0.5 KB), the maps (+0.1 KB), the current level (about 0.2 KB), the level list (about 0.4 KB).
+- The card library `CHSd` **only reads**, so ratings and the factory stay in the console's flash.
+- Every PR states flash and RAM from the build output.
+
+## 3. Playing
+
+Title → level list → briefing → build ⇄ run → result → next level / improve / list.
+
+- **Level list:** a scrolling list in the style of the old shop, with stars and coins on the right. Ordered by file name.
+- **Briefing:** the level's text and its order.
+- **Result:** time, cost, ratings and the next thresholds to beat; then *Next level*, *Improve*, *Levels*.
+- **No card:** a screen that says what is wrong (no card, exFAT: format as FAT32, no `FACTORY` folder, no levels) and
+  a button to try again.
+
+### Controls
+
+| Button | Building | Running |
+|---|---|---|
+| D-pad | move the cursor, the map follows | scroll the map |
+| A | place the machine, or remove with REM picked | |
+| hold A + D-pad | lay a line of belts, or remove along the way | |
+| B on a machine | rotate it | next speed |
+| B on an empty cell | next machine | next speed |
+| hold B + left / right | scroll through the machines | |
+| SELECT | start the factory | stop it |
+| START | menu | menu (pauses) |
+
+B acts when it is **released** and only if the D-pad was not used, so scrolling machines never rotates one. While B is
+held the cursor stays. *Swap A/B* stays in the menu.
+
+Menu: *Resume*, *Recipes*, *Briefing*, *Clear factory* (asks), *Levels*, *Alt mode*, *Swap A/B*, *Sound*, *Music*.
+
+### Screen
+
+```
++--------------------------------+
+|                                |
+|   map: 8 x 6 cells, no top bar |
+|                                |
++--------------------------------+
+| <[icon]> Assembler | (i)3/10 (i)0/5  |   18 px: the picked machine and its price;
+|          $120      | $245   0:42 x2  |   the order, the factory's cost, the clock
++--------------------------------+
+| (A) Place  (B) Rotate (SEL) Start |      12 px: button hints
++--------------------------------+
+```
+
+Only the picked machine is shown. The list holds the level's machines, then REM. Orders use the 8x8 item icons, so three fit.
+
+### Recipe book
+
+A window over the game, opened from the menu or the briefing; the game is paused behind it.
+
+```
++--------------------------+     +--------------------------+
+| Recipes                  |     | Motor                    |
+|  (coal)(iron)(copp)(silv)|  A  |  [Assembler]             |
+|  (diam)(crsh)(ibar)(cbar)| --> |                          |
+|  (sbar)(wire)[MOTR](circ)|     |  >(i) Iron bar           |
+|  (ring)(robo)            |     |   (i) Wire               |
+| Motor                    |     |                          |
+| (A) Show      (B) Close  |     | (A) Show       (B) Back  |
++--------------------------+     +--------------------------+
+```
+
+- **Grid:** every item by its icon, the name of the picked one below. It opens on the first item ordered.
+- **Item page:** the item, the machine that makes it, and its one or two ingredients. Pick an ingredient and press A for
+  its own page, down to the raw ore: Motor → Wire → Copper bar → Copper ore → *Drill on copper ore*.
+- B goes back one page at a time, then to the grid, then closes.
+- A machine the level does not allow is greyed, with *not in this level*.
+- The pages are made from `RECIPES` and `mapTileOre`, the tables the machines run on, so they cannot disagree with the game.
+  This needs each item to have exactly one recipe, checked while compiling.
+
+## 4. Items and machines
+
+| Machine | Makes | Price |
+|---|---|---|
+| Belt | | $3 |
+| Splitter | shares one belt left and right | $20 |
+| Drill | the ore under it | $25 |
+| Smelter | iron ore → iron bar, copper ore → copper bar, crushed silver → silver bar | $60 |
+| Crusher | silver ore → crushed silver | $80 |
+| **Roller** (new) | copper bar → wire | $70 |
+| **Assembler** (new) | iron bar + wire → motor; silver bar + wire → circuit; circuit + motor → robot | $120 |
+| **Jeweller** (new) | silver bar + diamond → ring | $150 |
+
+- New items: wire, motor, circuit, ring, robot. Coal is only ever ordered.
+- At most two ingredients. `EntityProcessor` already does this (`RECIPES`, `PROCESSOR_IO_TWO`): the new machines are table
+  entries and sprites, not new logic.
+- Prices of the new machines are a first guess. A level can override any price.
+
+## 5. Level files
+
+One file a level, `FACTORY/*.TXT` on a FAT16/FAT32 card, 8.3 names, plain ASCII, LF or CRLF, at most 2 KB.
+The game shows the first 32 by name.
+
+```
+; FACTORY/03.TXT
+name  Copper wire
+text  Roll copper bars into wire.
+need  wire 10
+need  iron_bar 5
+use   belt drill smelter roller
+time  90 120 180      ; seconds for 3, 2, 1 stars
+cost  300 400 600     ; $ for 3, 2, 1 coins
+price belt 5          ; optional
+map
+..BBBBBB..
+..BBBRRR..
+..........
+.p....s...
+....i.....
+.p..i..s..
+```
+
+| Key | Rules |
+|---|---|
+| `name` | required, up to 18 characters |
+| `text` | optional, up to 95 characters; the game wraps it (19 a line, 5 lines) |
+| `need` | 1 to 3 lines: item, amount 1-999 |
+| `use` | required: machines, in the order of the bar |
+| `time`, `cost` | required: three rising numbers. Above the third: 0 stars or coins, the level still counts as done |
+| `price` | optional, any number of lines: machine, price |
+| `map` | last; every row the same width |
+
+- **Map:** `.` earth, `c` coal, `i` iron, `p` copper, `v` silver, `d` diamonds, `s` rock, `w` water (reserved: an error for now),
+  `B` bay, `R` ramp. The bay is exactly `BBBBBB` over `BBBRRR` in the top two rows, in any column.
+- **Size:** at least 8x6, no side over 32, at most 240 cells with the bay.
+- **Items:** `coal iron_ore copper_ore silver_ore diamond crushed_silver iron_bar copper_bar silver_bar wire motor circuit ring robot`
+- **Machines:** `belt splitter drill smelter crusher roller assembler jeweller`
+- `;` starts a comment. Unknown keys are errors.
+- A bad file stays in the list; opening it shows the line number and what is wrong.
+
+## 6. Architecture
+
+| Area | Change |
+|---|---|
+| `src/level/` (new) | `Level.h/.cpp`: the current level and the text parser, fed a block at a time, with no Arduino code so it also builds on a PC. `Card.h/.cpp`: scan, sort, read blocks, reasons for failure |
+| `src/map/` | Width and height from the level; one array of 240 cells; `mapScrollX` / `mapScreenX` beside the vertical ones; `scrollToRow` becomes `scrollToCell`. The fence is a ring one cell wide outside the map, drawn as the locked land is now (dithered earth, dashed gold line), without the sign, on all four sides |
+| `src/entities/` | `entitiesMap` with the map's layout; `MAX_ENTITIES` 240; every `x * GRID_SIZE` goes through `mapScreenX`; draw only what is on screen in both directions; a reset that empties all machines |
+| `src/game/` | `Game` becomes the level's state: phase, clock, deliveries, cost, ratings. `gameDeliver` counts instead of paying |
+| `src/ui/` | New: level list, briefing, result, recipe book (`Recipes.h/.cpp`; `EntityProcessor` gets a lookup of a recipe by what it makes). Rebuilt: bottom bars, menu, input. `Shop` goes; its row drawing becomes the list |
+| `src/ui/Title.cpp` | New name, the scene behind it fitted to the narrower bay |
+
+- **Card access** only between `gfx_wait()` and the next flush, with `gfx_chunkScratch()` as the buffer (the screen shares
+  the bus). Only on the list and when a level opens, never while playing.
+- **Clock:** counts `updateEntities` calls, 60 a second. x2 and x4 call it 2 or 4 times a frame; drawing stays at 30 a second.
+- **Determinism:** the same factory must always give the same time. Nothing in the simulation may depend on
+  `frameCount`, scrolling or speed.
+
+### Save (at most 244 B)
+
+| Part | Bytes |
+|---|---|
+| Settings, reserved, the level's fingerprint, cursor | 6 |
+| Factory: 240 cells of 6 bits (type, direction) | 180 |
+| Ratings of 18 levels: fingerprint (2), stars and coins (1) | 54 |
+
+- The fingerprint is a CRC-16 of the whole file: any change to a level starts its rating anew.
+- With 18 rated levels the oldest rating makes room.
+- One factory is kept. Placing the first machine in another level replaces it, after a question.
+- Saved on start, on leaving a level, on a result, and once a minute while something changes.
+- The magic stays `FACT`; `SAVE_VERSION` goes up.
+
+## 7. Tools
+
+- `levels/*.TXT`: the official levels, as they go on the card.
+- `scripts/levels.py`: checks every level, then packs `sdcard.zip` (web) and a `.chgame` cart with the program and its card files (VS Code).
+- **Web:** `scripts/web.sh` puts `sdcard.zip` beside the page; the emulator fills its card from it.
+- **VS Code:** `rom_path` in `chgame.ini` points at the cart.
+- `scripts/test.sh`: builds the parser on the PC and runs it on `tests/levels/good` and `tests/levels/bad`. The Python checker
+  and the browser editor run on the same files, so all three agree.
+- **Level editor** (`web/editor/`): one static page, published with the game. Paint the map, fill in the rest, see errors,
+  open and save `.TXT`.
+
+## 8. Stages
+
+One branch and one PR each. Every stage builds, runs and can be played.
+
+- [ ] **1. New name.** Sketch and folder `FactoryDesigner/FactoryDesigner.ino`, scripts, `.vscode/tasks.json`, `chgame.ini`, workflow,
+  palette file, README, title screen, web page.
+  *Done when:* the build, the web page and the VS Code emulator work under the new name.
+- [ ] **2. Card trial.** `CHSd` in the build, a plain screen listing `FACTORY/*.TXT` and why it cannot, the web card and the VS Code cart.
+  *Done when:* both emulators list the files, and a missing card, an exFAT card and a missing folder each show their message.
+- [ ] **3. New map.** Any size, scrolling both ways, fence, 6-cell bay, cursor and drawing in both directions. Story, contracts, shop,
+  land and dynamite go. One level built into the code for now; saving is off until stage 6.
+  *Done when:* 8x6, 24x10 and 10x24 maps scroll to the fence on every side with nothing drawn outside the map area.
+- [ ] **4. Build and run.** Phases, orders, clock, cost, speeds, new controls, bottom bars, menu, result screen.
+  *Done when:* the same factory gives the same time at x1, x2 and x4, and after a stop and a restart. A full 240-cell map keeps up at x4;
+  if not, the top speed drops to what does.
+- [ ] **5. Levels from the card.** Parser, tests, checker, level list, briefing, error messages. The built-in level goes.
+  *Done when:* a new file on the card can be played without a rebuild, and every bad test file names the right line.
+- [ ] **6. Saving.** Settings, factory, ratings.
+  *Done when:* after a restart the factory and ratings are back; a changed level file has no rating and does not load the old factory.
+- [ ] **7. New machines and the recipe book.** Roller, assembler, jeweller, five items, icons. First drafts of all sprites as `.chgspr`, to be
+  touched up in the UI Designer.
+  *Done when:* every recipe works from every side and mixed belts do not break a machine;
+  from the robot, the recipe book leads to every raw ore under it and back.
+- [ ] **8. First levels.** The six below, thresholds set from real play, README rewritten.
+  *Done when:* each can be finished and three stars and three coins are both possible.
+- [ ] **9. Level editor.** *Done when:* a level made in the browser passes the checker and plays from the card.
+
+### First levels
+
+| # | Name | Order | Teaches |
+|---|---|---|---|
+| 1 | First coal | coal | drill, belts, start |
+| 2 | Iron bars | iron bars | smelter, speed against cost |
+| 3 | Around the rocks | coal, iron bars | rocks, two lines, three ramps |
+| 4 | Silver | silver bars | crusher, a map wider than the screen |
+| 5 | Motors | motors | roller, assembler, two ingredients |
+| 6 | Grand order | rings, robots | jeweller, splitter, everything, a large map |
+
+### Sprites to draw
+
+- Roller, assembler, jeweller: 16x16, up / right / down with 2 idle and 2 working frames; left is mirrored.
+- Items 8x8: wire, motor, circuit, ring, robot. Icons 8x8: the three machines.
+- Loading bay 96x32: the present one with 2 cells of wall cut out.
+- UI: a star and a coin, full and empty.
+
+Drawn from scratch in the present style. The licence of the pack in `Assets/` forbids redistributing its art on its own.
+
+## 9. Risks
+
+| Risk | What we do |
+|---|---|
+| `CHSd` has, by its README, never read a real card, and there is no console to test on | Trial in stage 2, in emulators only. Reading on real hardware stays **unverified** until someone runs it |
+| The VS Code emulator may not take card files from a cart | Checked in stage 2. Otherwise fill its card by hand, or add a card folder setting to the extension |
+| x4 on a full map may be too slow | Measured in stage 4, and on hardware when possible |
+| Flash or RAM runs out | Numbers in every PR; first to go: `robot`, then the title scene |
+| Best cost and best time can come from different factories | Intended: two separate challenges |
+
+## 10. Later
+
+Water (blocks machines, belts may cross it), underground belts, crossings, sorters, a fast belt as a machine, level packs in
+folders, more levels.
